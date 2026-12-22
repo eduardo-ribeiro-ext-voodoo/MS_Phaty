@@ -412,11 +412,48 @@ function paintUpdate() {
 }
 
 // ── Drawing ──
+function paintBrushGap(cv) {
+  var ir = paintInnerRect(cv);
+  return Math.min(L.bw * 0.22, ir.w * 0.5 / cv.brushes.length);
+}
+
 function paintBrushPos(cv, b) {
   var ir = paintInnerRect(cv);
   var n = cv.brushes.length;
-  var gap = Math.min(L.bw * 0.22, ir.w * 0.5 / n);
-  return { x: ir.x + ir.w - L.bw * 0.2 - (n - 1 - b) * gap, y: ir.y + ir.h - L.bh * 0.28 };
+  return { x: ir.x + ir.w - L.bw * 0.2 - (n - 1 - b) * paintBrushGap(cv), y: ir.y + ir.h - L.bh * 0.36 };
+}
+
+// Empty wooden palette lying in the corner, under the brushes.
+function drawPalette(cv) {
+  var ir = paintInnerRect(cv);
+  var n = cv.brushes.length, gap = paintBrushGap(cv);
+  var rx = (n - 1) * gap / 2 + L.bw * 0.52, ry = L.bh * 0.3;
+  var cx = ir.x + ir.w - L.bw * 0.36 - (n - 1) * gap / 2, cy = ir.y + ir.h - ry - L.bh * 0.03;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-0.08);
+  ctx.beginPath();
+  ctx.moveTo(-0.95 * rx, -0.1 * ry);
+  ctx.bezierCurveTo(-1.0 * rx, -0.9 * ry, -0.2 * rx, -1.1 * ry, 0.4 * rx, -0.95 * ry);
+  ctx.bezierCurveTo(1.05 * rx, -0.8 * ry, 1.1 * rx, 0.7 * ry, 0.45 * rx, 0.95 * ry);
+  ctx.bezierCurveTo(-0.1 * rx, 1.1 * ry, -0.6 * rx, 0.95 * ry, -0.55 * rx, 0.5 * ry);
+  ctx.quadraticCurveTo(-0.38 * rx, 0.22 * ry, -0.66 * rx, 0.2 * ry);
+  ctx.bezierCurveTo(-0.85 * rx, 0.2 * ry, -0.93 * rx, 0.08 * ry, -0.95 * rx, -0.1 * ry);
+  ctx.closePath();
+  var hr = Math.min(rx, ry) * 0.26, hx = -0.66 * rx, hy = -0.38 * ry;
+  ctx.moveTo(hx + hr, hy); ctx.arc(hx, hy, hr, 0, Math.PI * 2);   // thumb hole
+  ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 4 * S; ctx.shadowOffsetY = 2 * S;
+  var g = ctx.createLinearGradient(0, -ry, 0, ry);
+  g.addColorStop(0, '#E6BC85'); g.addColorStop(1, '#B07A43');
+  ctx.fillStyle = g; ctx.fill('evenodd');
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = '#8A5A2B'; ctx.lineWidth = 1.2 * S; ctx.stroke();
+  // wood grain
+  ctx.strokeStyle = 'rgba(120,75,30,0.25)'; ctx.lineWidth = 0.8 * S;
+  ctx.beginPath();
+  ctx.moveTo(-0.3 * rx, 0.55 * ry); ctx.quadraticCurveTo(0.2 * rx, 0.35 * ry, 0.7 * rx, 0.5 * ry);
+  ctx.moveTo(-0.1 * rx, -0.6 * ry); ctx.quadraticCurveTo(0.3 * rx, -0.75 * ry, 0.75 * rx, -0.5 * ry);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawBrushShape(x, y, len, rot, paint, scale, alpha) {
@@ -424,32 +461,77 @@ function drawBrushShape(x, y, len, rot, paint, scale, alpha) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
   ctx.globalAlpha *= alpha;
-  var th = len * 0.09;
+  var th = len * 0.14;
   ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1.5 * S;
-  // handle
-  var hg = ctx.createLinearGradient(0, -th, 0, th);
-  hg.addColorStop(0, '#E2B47A'); hg.addColorStop(1, '#A8743E');
+  // handle: puffy, in the brush's colour
+  var hg = ctx.createLinearGradient(0, -th * 0.7, 0, th * 0.7);
+  hg.addColorStop(0, col.fill); hg.addColorStop(0.45, col.fill); hg.addColorStop(1, col.dark);
   ctx.fillStyle = hg;
   ctx.beginPath();
-  ctx.moveTo(-len * 0.5, -th * 0.45);
-  ctx.lineTo(len * 0.12, -th * 0.6); ctx.lineTo(len * 0.12, th * 0.6);
-  ctx.lineTo(-len * 0.5, th * 0.45);
-  ctx.arc(-len * 0.5, 0, th * 0.45, Math.PI / 2, Math.PI * 1.5);
+  ctx.moveTo(len * 0.12, -th * 0.42);
+  ctx.bezierCurveTo(-len * 0.05, -th * 0.42, -len * 0.18, -th * 0.72, -len * 0.38, -th * 0.6);
+  ctx.bezierCurveTo(-len * 0.56, -th * 0.5, -len * 0.56, th * 0.5, -len * 0.38, th * 0.6);
+  ctx.bezierCurveTo(-len * 0.18, th * 0.72, -len * 0.05, th * 0.42, len * 0.12, th * 0.42);
   ctx.closePath(); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 1 * S; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(-len * 0.3, -th * 0.28, len * 0.12, th * 0.12, -0.05, 0, Math.PI * 2); ctx.fill();
   // ferrule
   var fg = ctx.createLinearGradient(0, -th, 0, th);
   fg.addColorStop(0, '#F2F2F2'); fg.addColorStop(0.5, '#B9BEC4'); fg.addColorStop(1, '#8D939A');
   ctx.fillStyle = fg;
-  ctx.fillRect(len * 0.1, -th * 0.68, len * 0.14, th * 1.36);
-  // bristles
-  ctx.fillStyle = col.fill;
+  ctx.fillRect(len * 0.1, -th * 0.46, len * 0.14, th * 0.92);
+  // bristles: plain, unpainted
+  ctx.fillStyle = '#F1E2C4';
   ctx.beginPath();
-  ctx.moveTo(len * 0.24, -th * 0.68);
-  ctx.quadraticCurveTo(len * 0.42, -th * 0.9, len * 0.5, 0);
-  ctx.quadraticCurveTo(len * 0.42, th * 0.9, len * 0.24, th * 0.68);
+  ctx.moveTo(len * 0.24, -th * 0.46);
+  ctx.quadraticCurveTo(len * 0.42, -th * 0.62, len * 0.5, 0);
+  ctx.quadraticCurveTo(len * 0.42, th * 0.62, len * 0.24, th * 0.46);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = col.dark; ctx.lineWidth = 1 * S; ctx.stroke();
+  ctx.strokeStyle = '#9C8460'; ctx.lineWidth = 1 * S; ctx.stroke();
+  ctx.restore();
+}
+
+// Which drawing a colour belongs to (every colour is used by one drawing only).
+function paintDrawingFor(paint) {
+  for (var size in CANVAS_DEFS) if (CANVAS_DEFS[size].colors.indexOf(paint) >= 0) return size;
+  return null;
+}
+
+// Tiny icon of the tube's drawing (sun, flower or ship) for the white sticker, in the tube's colour.
+function drawStickerIcon(x, y, r, paint) {
+  var col = PAINT_COLORS[paint];
+  var size = paintDrawingFor(paint);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = col.fill; ctx.strokeStyle = col.dark; ctx.lineWidth = 0.7 * S; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (size === '2x2') {
+    ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+    for (var k = 0; k < 8; k++) {
+      var a = k * Math.PI / 4;
+      ctx.moveTo(Math.cos(a - 0.26) * r * 0.68, Math.sin(a - 0.26) * r * 0.68);
+      ctx.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05);
+      ctx.lineTo(Math.cos(a + 0.26) * r * 0.68, Math.sin(a + 0.26) * r * 0.68);
+      ctx.closePath();
+    }
+  } else if (size === '2x3') {
+    for (var p = 0; p < 5; p++) {
+      var b = p * Math.PI * 2 / 5 - Math.PI / 2;
+      paintEllipseSub(ctx, Math.cos(b) * r * 0.5, Math.sin(b) * r * 0.5, r * 0.45, r * 0.3, b);
+    }
+  } else if (size === '3x3') {
+    ctx.moveTo(-r, r * 0.25); ctx.lineTo(r, r * 0.25); ctx.lineTo(r * 0.65, r * 0.8); ctx.lineTo(-r * 0.65, r * 0.8); ctx.closePath();
+    ctx.moveTo(r * 0.08, -r); ctx.lineTo(r * 0.08, r * 0.12); ctx.lineTo(r * 0.75, r * 0.12); ctx.closePath();
+    ctx.moveTo(-r * 0.08, -r * 0.7); ctx.lineTo(-r * 0.08, r * 0.12); ctx.lineTo(-r * 0.6, r * 0.12); ctx.closePath();
+  } else {
+    ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+  }
+  ctx.fill(); ctx.stroke();
+  if (size === '2x3') {   // flower centre
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -475,9 +557,8 @@ function drawPaintTube(x, y, len, rot, paint, scale) {
   ctx.strokeStyle = col.dark; ctx.lineWidth = 1 * S; ctx.stroke();
   // label band
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.fillRect(-len * 0.2, -th * 0.46, len * 0.22, th * 0.92);
-  ctx.fillStyle = col.fill;
-  ctx.beginPath(); ctx.arc(-len * 0.09, 0, th * 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-len * 0.25, -th * 0.46, len * 0.32, th * 0.92);
+  drawStickerIcon(-len * 0.09, 0, th * 0.4, paint);
   // highlight
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.fillRect(-len * 0.38, -th * 0.32, len * 0.16, th * 0.12);
@@ -542,7 +623,8 @@ function drawCanvasBody(cv) {
   }
   ctx.restore();
 
-  // brushes in the corner
+  // empty palette + brushes in the corner
+  drawPalette(cv);
   var blen = L.bw * 0.78;
   for (var b = 0; b < cv.brushes.length; b++) {
     var br = cv.brushes[b];
