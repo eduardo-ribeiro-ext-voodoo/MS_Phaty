@@ -681,6 +681,7 @@ function editorImportJSON() {
       if (lvl.lockButtons !== undefined) editor.lockButtons = lvl.lockButtons;
       editor.canvases = lvl.canvases ? JSON.parse(JSON.stringify(lvl.canvases)) : [];
       editor.tubes = lvl.tubes ? JSON.parse(JSON.stringify(lvl.tubes)) : [];
+      for (var ti = 0; ti < editor.tubes.length; ti++) editor.tubes[ti].row = Math.max(PAINT_MIN_ROW, editor.tubes[ti].row || PAINT_MIN_ROW);
       if (lvl.name) editor.name = lvl.name;
       if (lvl.desc) editor.desc = lvl.desc;
       var nameEl = document.getElementById('ed-name');
@@ -839,7 +840,7 @@ function editorRenderPaintPanel() {
     html += 'Lane <select class="ed-tunnel-select" data-i="' + t + '" data-k="lane">';
     for (var l = 0; l < 4; l++) html += '<option value="' + l + '"' + (tube.lane === l ? ' selected' : '') + '>' + (l + 1) + '</option>';
     html += '</select>';
-    html += 'Customer # <input type="number" min="1" max="60" value="' + tube.row + '" data-i="' + t + '" data-k="row" title="1 = front customer of the lane">';
+    html += 'Customer # <input type="number" min="' + PAINT_MIN_ROW + '" max="60" value="' + tube.row + '" data-i="' + t + '" data-k="row" title="2 = second customer of the lane; the front one (1) can\'t hold a tube">';
     html += '<button class="ed-paint-del" data-del="' + t + '" title="Remove">\u2716</button>';
     html += '</div>';
   }
@@ -865,7 +866,7 @@ function editorRenderPaintPanel() {
     if (!needed[col2]) warns.push(PAINT_COLORS[col2].name + ' tube' + (have[col2] > 1 ? 's' : '') + ': no canvas needs ' + PAINT_COLORS[col2].name.toLowerCase());
   }
   if (warns.length > 0) html += '<div class="ed-stat-warn" style="margin-top:6px">' + warns.join(' &middot; ') + '</div>';
-  html += '<div style="font-size:10px;color:#9C8A70;margin-top:6px;text-align:center">Customer # counts from the front of the lane (1 = first customer). Customers are shuffled each play, the tube stays on that place in the queue.</div>';
+  html += '<div style="font-size:10px;color:#9C8A70;margin-top:6px;text-align:center">Customer # counts from the front of the lane: 2 = second customer, the lowest allowed (a tube on the front customer would fly at level start). Customers are shuffled each play, the tube stays on that place in the queue.</div>';
 
   el.innerHTML = html;
 
@@ -877,7 +878,7 @@ function editorRenderPaintPanel() {
       if (!tb) return;
       if (key === 'paint') tb.paint = this.value;
       else if (key === 'lane') tb.lane = parseInt(this.value);
-      else tb.row = Math.max(1, parseInt(this.value) || 1);
+      else tb.row = Math.max(PAINT_MIN_ROW, parseInt(this.value) || PAINT_MIN_ROW);
       editorRenderPaintPanel();
     });
   }
@@ -892,7 +893,7 @@ function editorRenderPaintPanel() {
   for (var a = 0; a < adds.length; a++) {
     adds[a].addEventListener('click', function () {
       var cnt = editor.tubes.length;
-      editor.tubes.push({ paint: this.getAttribute('data-add'), lane: cnt % 4, row: 1 + Math.floor(cnt / 4) * 2 });
+      editor.tubes.push({ paint: this.getAttribute('data-add'), lane: cnt % 4, row: PAINT_MIN_ROW + Math.floor(cnt / 4) * 2 });
       editorRenderPaintPanel();
     });
   }

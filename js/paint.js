@@ -20,7 +20,8 @@
 //
 // Level data:
 //   canvases: [{ size: '2x2' | '2x3' | '3x3', cell: <top-left grid index> }]
-//   tubes:    [{ paint: 'yellow' | ..., lane: 0-3, row: 1.. (1 = front) }]
+//   tubes:    [{ paint: 'yellow' | ..., lane: 0-3, row: 2.. (1 = front) }]
+// A tube never starts on the front customer (row 1): nothing flies at level start.
 // ============================================================
 
 var PAINT_COLORS = {
@@ -36,6 +37,7 @@ var PAINT_COLORS = {
 };
 var PAINT_ORDER = ['yellow', 'blue', 'green', 'purple', 'orange', 'red', 'pink', 'lightblue', 'teal'];
 
+var PAINT_MIN_ROW = 2;          // tubes start on the 2nd customer of a lane or further back
 var PAINT_FRONT_DELAY = 30;     // frames a tube waits at the front before it flies (0.5 s)
 var PAINT_FLIGHT_FRAMES = 42;   // tube flight, 0.7 s
 var PAINT_COLOR_FRAMES = 34;    // painting a part of the sketch
@@ -214,7 +216,8 @@ function paintInitTubes(lvl) {
     var customers = [];
     for (var r = 0; r < sortCols[lane].length; r++) if (sortCols[lane][r].type !== 'lock') customers.push(sortCols[lane][r]);
     if (customers.length === 0) continue;
-    var box = customers[Math.max(0, Math.min(customers.length - 1, (t.row || 1) - 1))];
+    if (customers.length < PAINT_MIN_ROW) continue;   // no customer behind the front one
+    var box = customers[Math.min(customers.length - 1, Math.max(PAINT_MIN_ROW, t.row || PAINT_MIN_ROW) - 1)];
     var slot = 0;
     for (var k = 0; k < paintTubes.length; k++) if (paintTubes[k].box === box) slot++;
     paintTubes.push({ paint: t.paint, lane: lane, box: box, slot: slot, state: 'riding',
