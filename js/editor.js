@@ -17,6 +17,10 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
+  canvasMode: false,    // Paint Canvas prototype: true when placing canvases
+  canvasSize: '2x2',
+  canvases: [],         // [{ size, cell }] — cell = top-left grid index
+  tubes: [],            // [{ paint, lane 0-3, row 1.. }] — paint tubes on customers
   visible: false
 };
 
@@ -34,6 +38,10 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
+  editor.canvasMode = false;
+  editor.canvasSize = '2x2';
+  editor.canvases = [];
+  editor.tubes = [];
 }
 
 function showEditor(fresh) {
@@ -60,6 +68,7 @@ function editorBuildUI() {
   editorRenderSettings();
   editorUpdateStats();
   editorRenderTunnelPanel();
+  editorRenderPaintPanel();
 }
 
 // ── Grid ──
@@ -100,10 +109,13 @@ function editorRenderGrid() {
     cell.addEventListener('contextmenu', editorCellErase);
     el.appendChild(cell);
   }
+  editorRenderCanvasOverlays(el);
 }
 
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+
+  if (editor.canvasMode) { editorCanvasClick(idx); return; }
 
   if (editor.wallMode) {
     // Wall placement mode
@@ -178,13 +190,14 @@ function editorRenderToolbar() {
     var id = BoxTypeOrder[t];
     var bt = BoxTypes[id];
     var tb = document.createElement('button');
-    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && editor.activeType === id ? ' active' : '');
+    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.canvasMode && editor.activeType === id ? ' active' : '');
     tb.textContent = bt.label;
     tb.setAttribute('data-type', id);
     tb.addEventListener('click', function () {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
+      editor.canvasMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -200,6 +213,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
+    editor.canvasMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -214,14 +228,50 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
+    editor.canvasMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
 
+  // Paint Canvas mode button
+  var canvasBtn = document.createElement('button');
+  canvasBtn.className = 'ed-type-btn' + (editor.canvasMode ? ' active' : '');
+  canvasBtn.textContent = '\uD83D\uDDBC Canvas';
+  canvasBtn.addEventListener('click', function () {
+    editor.canvasMode = true;
+    editor.tunnelMode = false;
+    editor.wallMode = false;
+    editorRenderToolbar();
+    editorRenderTunnelPanel();
+  });
+  typeRow.appendChild(canvasBtn);
+
   el.appendChild(typeRow);
 
-  if (editor.tunnelMode) {
+  if (editor.canvasMode) {
+    var sizeRow = document.createElement('div');
+    sizeRow.className = 'ed-color-row';
+    var sizes = ['2x2', '2x3', '3x3'];
+    for (var si = 0; si < sizes.length; si++) {
+      var def = CANVAS_DEFS[sizes[si]];
+      var sb = document.createElement('button');
+      sb.className = 'ed-type-btn' + (editor.canvasSize === sizes[si] ? ' active' : '');
+      sb.textContent = def.emoji + ' ' + sizes[si];
+      sb.title = def.label + ' (' + def.w + ' wide, ' + def.h + ' tall)';
+      sb.setAttribute('data-size', sizes[si]);
+      sb.addEventListener('click', function () {
+        editor.canvasSize = this.getAttribute('data-size');
+        editorRenderToolbar();
+      });
+      sizeRow.appendChild(sb);
+    }
+    el.appendChild(sizeRow);
+    var hint = document.createElement('div');
+    hint.className = 'ed-color-row';
+    hint.innerHTML = '<span style="font-size:11px;color:#9C8A70">Click the top-left cell to place a canvas &middot; click a canvas to remove it &middot; boxes under it stay</span>';
+    el.appendChild(hint);
+  } else if (editor.tunnelMode) {
     // Direction selector row
     var dirRow = document.createElement('div');
     dirRow.className = 'ed-color-row';
@@ -442,7 +492,9 @@ function editorFillRandom() {
 function editorClearAll() {
   for (var i = 0; i < 49; i++) editor.grid[i] = null;
   editor.selectedTunnel = -1;
-  editorRenderGrid(); editorUpdateStats(); editorRenderTunnelPanel();
+  editor.canvases = [];
+  editor.tubes = [];
+  editorRenderGrid(); editorUpdateStats(); editorRenderTunnelPanel(); editorRenderPaintPanel();
 }
 
 // ── Stats ──
@@ -567,6 +619,8 @@ function editorBuildLevel() {
     name: editor.name, desc: editor.desc,
     mrbPerBox: editor.mrbPerBox, sortCap: editor.sortCap,
     lockButtons: editor.lockButtons,
+    canvases: JSON.parse(JSON.stringify(editor.canvases)),
+    tubes: JSON.parse(JSON.stringify(editor.tubes)),
     grid: editor.grid.slice()
   };
 }
@@ -625,6 +679,8 @@ function editorImportJSON() {
       if (lvl.mrbPerBox) editor.mrbPerBox = lvl.mrbPerBox;
       if (lvl.sortCap) editor.sortCap = lvl.sortCap;
       if (lvl.lockButtons !== undefined) editor.lockButtons = lvl.lockButtons;
+      editor.canvases = lvl.canvases ? JSON.parse(JSON.stringify(lvl.canvases)) : [];
+      editor.tubes = lvl.tubes ? JSON.parse(JSON.stringify(lvl.tubes)) : [];
       if (lvl.name) editor.name = lvl.name;
       if (lvl.desc) editor.desc = lvl.desc;
       var nameEl = document.getElementById('ed-name');
@@ -688,3 +744,156 @@ function editorSaveShowcase() {
 
 function editorSetName(val) { editor.name = val; }
 function editorSetDesc(val) { editor.desc = val; }
+
+// ============================================================
+// Paint Canvas prototype — canvases on the grid, paint tubes on customers
+// ============================================================
+
+function editorCanvasAt(idx) {
+  var r = Math.floor(idx / 7), c = idx % 7;
+  for (var i = 0; i < editor.canvases.length; i++) {
+    var cv = editor.canvases[i], def = CANVAS_DEFS[cv.size];
+    if (!def) continue;
+    var r0 = Math.floor(cv.cell / 7), c0 = cv.cell % 7;
+    if (r >= r0 && r < r0 + def.h && c >= c0 && c < c0 + def.w) return i;
+  }
+  return -1;
+}
+
+function editorCanvasClick(idx) {
+  var hit = editorCanvasAt(idx);
+  if (hit >= 0) {
+    editor.canvases.splice(hit, 1);
+  } else {
+    var def = CANVAS_DEFS[editor.canvasSize];
+    var r = Math.floor(idx / 7), c = idx % 7;
+    if (r + def.h > 7 || c + def.w > 7) { editorShowToast('Does not fit: pick a cell further up or left'); return; }
+    for (var dr = 0; dr < def.h; dr++) for (var dc = 0; dc < def.w; dc++) {
+      if (editorCanvasAt((r + dr) * 7 + c + dc) >= 0) { editorShowToast('Overlaps another canvas'); return; }
+    }
+    editor.canvases.push({ size: editor.canvasSize, cell: idx });
+  }
+  editorRenderGrid();
+  editorRenderPaintPanel();
+}
+
+function editorPaintDots(colors) {
+  var html = '';
+  for (var i = 0; i < colors.length; i++) {
+    html += '<span class="ed-paint-dot" title="' + PAINT_COLORS[colors[i]].name + '" style="background:' + PAINT_COLORS[colors[i]].fill + '"></span>';
+  }
+  return html;
+}
+
+function editorRenderCanvasOverlays(gridEl) {
+  for (var i = 0; i < editor.canvases.length; i++) {
+    var cv = editor.canvases[i], def = CANVAS_DEFS[cv.size];
+    if (!def) continue;
+    var tl = gridEl.children[cv.cell];
+    var br = gridEl.children[cv.cell + (def.h - 1) * 7 + (def.w - 1)];
+    if (!tl || !br) continue;
+    var ov = document.createElement('div');
+    ov.className = 'ed-canvas-ov';
+    ov.style.left = (tl.offsetLeft - 2) + 'px';
+    ov.style.top = (tl.offsetTop - 2) + 'px';
+    ov.style.width = (br.offsetLeft + br.offsetWidth - tl.offsetLeft + 4) + 'px';
+    ov.style.height = (br.offsetTop + br.offsetHeight - tl.offsetTop + 4) + 'px';
+    ov.innerHTML = '<span class="ed-canvas-emoji">' + def.emoji + '</span><span class="ed-canvas-dots">' + editorPaintDots(def.colors) + '</span>';
+    gridEl.appendChild(ov);
+  }
+}
+
+function editorRenderPaintPanel() {
+  var el = document.getElementById('ed-paint-panel');
+  if (!el) return;
+  var html = '<div class="ed-section-title"><span class="icon">\uD83C\uDFA8</span> Canvases &amp; Paint Tubes</div>';
+
+  // What the canvases need
+  var needed = {};
+  html += '<div class="ed-paint-needs">';
+  if (editor.canvases.length === 0) {
+    html += '<span style="color:#9C8A70;font-style:italic">No canvases yet: pick \uD83D\uDDBC Canvas above and click the grid.</span>';
+  }
+  for (var i = 0; i < editor.canvases.length; i++) {
+    var def = CANVAS_DEFS[editor.canvases[i].size];
+    if (!def) continue;
+    for (var k = 0; k < def.colors.length; k++) needed[def.colors[k]] = (needed[def.colors[k]] || 0) + 1;
+    html += '<span>' + def.emoji + ' ' + editor.canvases[i].size + ' ' + def.label + ' &mdash; ' + editorPaintDots(def.colors) + '</span>';
+  }
+  html += '</div>';
+
+  // Tube list
+  html += '<div class="ed-paint-list">';
+  if (editor.tubes.length === 0) {
+    html += '<span style="font-size:11px;color:#9C8A70;font-style:italic">No paint tubes yet: add them below.</span>';
+  }
+  for (var t = 0; t < editor.tubes.length; t++) {
+    var tube = editor.tubes[t];
+    html += '<div class="ed-paint-row">';
+    html += '<span class="ed-paint-dot" style="width:14px;height:14px;background:' + PAINT_COLORS[tube.paint].fill + '"></span>';
+    html += '<select class="ed-tunnel-select" data-i="' + t + '" data-k="paint">';
+    for (var p = 0; p < PAINT_ORDER.length; p++) {
+      html += '<option value="' + PAINT_ORDER[p] + '"' + (tube.paint === PAINT_ORDER[p] ? ' selected' : '') + '>' + PAINT_COLORS[PAINT_ORDER[p]].name + '</option>';
+    }
+    html += '</select>';
+    html += 'Lane <select class="ed-tunnel-select" data-i="' + t + '" data-k="lane">';
+    for (var l = 0; l < 4; l++) html += '<option value="' + l + '"' + (tube.lane === l ? ' selected' : '') + '>' + (l + 1) + '</option>';
+    html += '</select>';
+    html += 'Customer # <input type="number" min="1" max="60" value="' + tube.row + '" data-i="' + t + '" data-k="row" title="1 = front customer of the lane">';
+    html += '<button class="ed-paint-del" data-del="' + t + '" title="Remove">\u2716</button>';
+    html += '</div>';
+  }
+  html += '</div>';
+
+  // Add buttons
+  html += '<div class="ed-section-title"><span class="icon">&#10133;</span> Add Paint Tube</div>';
+  html += '<div class="ed-tunnel-add-colors">';
+  for (var q = 0; q < PAINT_ORDER.length; q++) {
+    var pc = PAINT_COLORS[PAINT_ORDER[q]];
+    html += '<button class="ed-tunnel-add-clr" data-add="' + PAINT_ORDER[q] + '" title="Add a ' + pc.name.toLowerCase() + ' tube" style="background:' + pc.fill + '">' + pc.name[0] + '</button>';
+  }
+  html += '</div>';
+
+  // Checks
+  var have = {};
+  for (var h = 0; h < editor.tubes.length; h++) have[editor.tubes[h].paint] = (have[editor.tubes[h].paint] || 0) + 1;
+  var warns = [];
+  for (var col in needed) {
+    if ((have[col] || 0) < needed[col]) warns.push('Needs ' + (needed[col] - (have[col] || 0)) + ' more ' + PAINT_COLORS[col].name.toLowerCase() + ' tube' + (needed[col] - (have[col] || 0) > 1 ? 's' : ''));
+  }
+  for (var col2 in have) {
+    if (!needed[col2]) warns.push(PAINT_COLORS[col2].name + ' tube' + (have[col2] > 1 ? 's' : '') + ': no canvas needs ' + PAINT_COLORS[col2].name.toLowerCase());
+  }
+  if (warns.length > 0) html += '<div class="ed-stat-warn" style="margin-top:6px">' + warns.join(' &middot; ') + '</div>';
+  html += '<div style="font-size:10px;color:#9C8A70;margin-top:6px;text-align:center">Customer # counts from the front of the lane (1 = first customer). Customers are shuffled each play, the tube stays on that place in the queue.</div>';
+
+  el.innerHTML = html;
+
+  var inputs = el.querySelectorAll('select[data-k], input[data-k]');
+  for (var n = 0; n < inputs.length; n++) {
+    inputs[n].addEventListener('change', function () {
+      var ti = parseInt(this.getAttribute('data-i')), key = this.getAttribute('data-k');
+      var tb = editor.tubes[ti];
+      if (!tb) return;
+      if (key === 'paint') tb.paint = this.value;
+      else if (key === 'lane') tb.lane = parseInt(this.value);
+      else tb.row = Math.max(1, parseInt(this.value) || 1);
+      editorRenderPaintPanel();
+    });
+  }
+  var dels = el.querySelectorAll('[data-del]');
+  for (var d = 0; d < dels.length; d++) {
+    dels[d].addEventListener('click', function () {
+      editor.tubes.splice(parseInt(this.getAttribute('data-del')), 1);
+      editorRenderPaintPanel();
+    });
+  }
+  var adds = el.querySelectorAll('[data-add]');
+  for (var a = 0; a < adds.length; a++) {
+    adds[a].addEventListener('click', function () {
+      var cnt = editor.tubes.length;
+      editor.tubes.push({ paint: this.getAttribute('data-add'), lane: cnt % 4, row: 1 + Math.floor(cnt / 4) * 2 });
+      editorRenderPaintPanel();
+    });
+  }
+}

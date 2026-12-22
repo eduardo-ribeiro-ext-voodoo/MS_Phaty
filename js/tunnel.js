@@ -167,6 +167,7 @@ function trySpawnFromTunnels() {
     var exitIdx = getTunnelExitIdx(i);
     if (exitIdx < 0) continue;
     if (!isTileAvailableForTunnel(exitIdx)) continue;
+    if (paintCovers(i) || paintCovers(exitIdx)) continue;   // under a Paint Canvas
 
     // Spawn the next box from the tunnel
     var nextBox = s.tunnelContents.shift();

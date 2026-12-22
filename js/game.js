@@ -142,6 +142,9 @@ function initGame() {
     }
   }
 
+  // Paint Canvas prototype: canvases cover cells before the first reveal pass
+  paintInitCanvases(lvl);
+
   // ── Reveal boxes that currently have an open path to the bottom ──
   updateBoxReveals(false);
 
@@ -160,6 +163,9 @@ function initGame() {
     var lockRow = Math.min(2 + Math.floor(Math.random() * 4), sortCols[lockCol].length);
     sortCols[lockCol].splice(lockRow, 0, { type: 'lock', ci: -1, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0, triggerT: 0, triggered: false });
   }
+
+  // Paint Canvas prototype: paint tubes ride on customers
+  paintInitTubes(lvl);
 }
 
 // === REVEAL — PATH TO BOTTOM ===
@@ -182,6 +188,7 @@ function updateBoxReveals(animate) {
     if (!s) { passable[i] = false; continue; }
     if (s.isWall) { passable[i] = false; continue; }
     if (s.isTunnel) { passable[i] = false; continue; }
+    if (paintCovers(i)) { passable[i] = false; continue; }   // under a Paint Canvas
     passable[i] = !!(s.empty || s.used);
   }
 
@@ -222,6 +229,7 @@ function updateBoxReveals(animate) {
     if (!b) continue;
     if (b.isWall || b.isTunnel || b.empty || b.used) continue;
     if (b.spawning) continue;
+    if (paintCovers(k)) { b.revealed = false; b.revealT = 0; continue; }   // under a Paint Canvas
 
     var br = Math.floor(k / L.cols), bcol = k % L.cols;
     var hasPath = false;
@@ -275,6 +283,7 @@ function damageAdjacentIce(idx) {
     var nb = stock[neighbors[ni]];
     if (nb.isTunnel || nb.isWall) continue;  // tunnels and walls don't have ice
     if (nb.empty || nb.used || nb.iceHP <= 0) continue;
+    if (paintCovers(neighbors[ni])) continue;   // under a Paint Canvas
 
     nb.iceHP--;
     var bx = nb.x + L.bw / 2, by = nb.y + L.bh / 2;
@@ -318,6 +327,7 @@ function isBoxTappable(idx) {
   if (b.empty || b.used) return false;
   if (b.spawning || b.revealT > 0) return false;
   if (b.iceHP > 0) return false;
+  if (paintCovers(idx)) return false;   // under a Paint Canvas
   return b.revealed;
 }
 
@@ -328,6 +338,7 @@ function handleTap(px, py) {
   if (won || !gameActive) return;
   ensureAudio();
   if (px >= L.bkX && px <= L.bkX + L.bkSize && py >= L.bkY && py <= L.bkY + L.bkSize) { showLevelSelect(); return; }
+  if (paintTapCanvas(px, py)) return;   // Paint Canvas: wiggles, nothing under it opens
   for (var i = 0; i < stock.length; i++) {
     var b = stock[i];
     if (b.isTunnel || b.isWall) continue;  // skip tunnels and walls in tap handler
@@ -514,6 +525,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
+  paintUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -545,11 +557,13 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
+    drawPaintCanvases();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
     drawJumpers();
     drawSortArea();
+    drawPaintTopLayer();
     drawBackButton();
     drawParticles();
     drawDebugWalls();

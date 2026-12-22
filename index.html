@@ -83,7 +83,7 @@
     background:rgba(255,255,255,0.7);font-family:'Fredoka',sans-serif;font-size:13px;color:#5A4A38;outline:none}
   .ed-text-row input:focus{border-color:rgba(123,82,160,0.5)}
   .ed-text-row label{font-size:11px;color:#9C8A70;width:42px;text-align:right;display:flex;align-items:center;justify-content:flex-end;flex-shrink:0}
-  #ed-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:320px;margin:0 auto}
+  #ed-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:320px;margin:0 auto;position:relative}
   .ed-cell{aspect-ratio:1;border-radius:6px;cursor:pointer;border:2px solid rgba(160,140,120,0.3);
     display:flex;align-items:center;justify-content:center;transition:transform 0.12s;-webkit-tap-highlight-color:transparent;
     position:relative}
@@ -162,6 +162,20 @@
     display:flex;align-items:center;justify-content:center}
   .ed-tunnel-add-clr:hover{transform:scale(1.15);border-color:rgba(255,255,255,0.7)}
   .ed-tunnel-add-clr:active{transform:scale(0.9)}
+
+  /* ═══ PAINT CANVAS EDITOR ═══ */
+  .ed-canvas-ov{position:absolute;pointer-events:none;z-index:2;border:3px solid #B98B55;border-radius:6px;
+    background:rgba(252,250,244,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .ed-canvas-emoji{font-size:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.25))}
+  .ed-canvas-dots{display:flex;gap:2px}
+  .ed-paint-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,0.25);vertical-align:middle}
+  #ed-paint-panel{background:rgba(185,139,85,0.08);border-radius:12px;padding:10px 12px;border:1.5px solid rgba(185,139,85,0.3)}
+  .ed-paint-needs{font-size:11px;color:#5A4A38;margin-bottom:6px;display:flex;flex-direction:column;gap:3px}
+  .ed-paint-list{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  .ed-paint-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#5A4A38;flex-wrap:wrap}
+  .ed-paint-row input{width:44px;padding:3px 4px;border:1.5px solid rgba(160,140,120,0.3);border-radius:6px;
+    background:rgba(255,255,255,0.7);font-family:'Fredoka',sans-serif;font-size:11px;color:#5A4A38;outline:none}
+  .ed-paint-del{border:none;background:rgba(200,80,80,0.15);color:#B44;border-radius:6px;cursor:pointer;padding:2px 7px;font-size:11px}
 </style>
 </head>
 <body>
@@ -232,6 +246,9 @@
     <div class="ed-section" id="ed-tunnel-panel">
       <!-- Tunnel contents editor — populated dynamically -->
     </div>
+    <div class="ed-section" id="ed-paint-panel">
+      <!-- Paint Canvas prototype: paint tubes — populated dynamically -->
+    </div>
     <div class="ed-section">
       <div class="ed-section-title"><span class="icon">&#9881;</span> Settings</div>
       <div id="ed-settings-body"></div>
@@ -267,6 +284,7 @@
 <script src="js/physics.js"></script>
 <script src="js/tunnel.js"></script>
 <script src="js/wall.js"></script>
+<script src="js/paint.js"></script>
 <script src="js/rendering.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/game.js"></script>
