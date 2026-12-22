@@ -1,0 +1,200 @@
+{
+  "name": "Paint Canvas",
+  "description": "Canvases cover groups of boxes (2x2 sun in the sky, 2x3 flower on the grass, 3x3 ship in the sea). Each shows a black-and-white sketch with a brush for every colour it needs lying in its corner. Paint tubes ride on customers; when a tube's customer reaches the front of its lane, the tube flies to a canvas that needs its colour, paints that part of the sketch and its brush disappears. When the last brush is gone, the canvas soars away and frees the boxes underneath.",
+  "howToPlay": "Open the boxes below the canvases and fill customers to move the queues forward. Each paint tube flies off when its customer reaches the front. Boxes under a canvas cannot be opened until the canvas is fully painted and flies away. Level Editor: the Canvas tool places a 2x2, 2x3 or 3x3 canvas (click its top-left cell; click it again to remove); boxes painted under it stay hidden until it leaves. The Canvases & Paint Tubes panel adds tubes: pick the colour, the lane (1-4) and the customer number in that lane (1 = front). The panel warns when a canvas is missing a tube.",
+  "author": "Anastasiia Baeva",
+  "showcaseLevel": {
+    "name": "Paint Canvas",
+    "desc": "Paint the sun, the flower and the ship.",
+    "mrbPerBox": 9,
+    "sortCap": 3,
+    "lockButtons": 0,
+    "canvases": [
+      {
+        "size": "2x2",
+        "cell": 3
+      },
+      {
+        "size": "2x3",
+        "cell": 5
+      },
+      {
+        "size": "3x3",
+        "cell": 0
+      }
+    ],
+    "tubes": [
+      {
+        "paint": "yellow",
+        "lane": 0,
+        "row": 1
+      },
+      {
+        "paint": "blue",
+        "lane": 2,
+        "row": 2
+      },
+      {
+        "paint": "green",
+        "lane": 1,
+        "row": 3
+      },
+      {
+        "paint": "purple",
+        "lane": 3,
+        "row": 3
+      },
+      {
+        "paint": "orange",
+        "lane": 0,
+        "row": 4
+      },
+      {
+        "paint": "teal",
+        "lane": 1,
+        "row": 5
+      },
+      {
+        "paint": "red",
+        "lane": 2,
+        "row": 5
+      },
+      {
+        "paint": "pink",
+        "lane": 3,
+        "row": 6
+      },
+      {
+        "paint": "lightblue",
+        "lane": 0,
+        "row": 7
+      }
+    ],
+    "grid": [
+      null,
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
+      null,
+      null,
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null
+    ]
+  }
+}
