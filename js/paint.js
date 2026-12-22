@@ -6,7 +6,7 @@
 // one brush per colour the sketch needs lying in its corner:
 //   2x2 — sun in the sky       — yellow, blue
 //   2x3 — flower on the grass  — green, purple, orange   (2 wide, 3 tall)
-//   3x3 — ship in the sea      — blue, red, pink, light blue
+//   3x3 — ship in the sea      — teal, red, pink, light blue
 // While a Canvas is there, everything under it is hidden and blocked:
 // boxes can't be opened, tunnels don't spawn, and the cells block the
 // path to the bottom of the grid.
@@ -31,9 +31,10 @@ var PAINT_COLORS = {
   orange:    { fill: '#FF8A2A', dark: '#C25E0C', name: 'Orange' },
   red:       { fill: '#E8384F', dark: '#A81E31', name: 'Red' },
   pink:      { fill: '#FF8FC4', dark: '#D2558F', name: 'Pink' },
-  lightblue: { fill: '#8FD8FF', dark: '#4A9ECB', name: 'Light blue' }
+  lightblue: { fill: '#8FD8FF', dark: '#4A9ECB', name: 'Light blue' },
+  teal:      { fill: '#1FB5A6', dark: '#127A70', name: 'Teal' }
 };
-var PAINT_ORDER = ['yellow', 'blue', 'green', 'purple', 'orange', 'red', 'pink', 'lightblue'];
+var PAINT_ORDER = ['yellow', 'blue', 'green', 'purple', 'orange', 'red', 'pink', 'lightblue', 'teal'];
 
 var PAINT_FRONT_DELAY = 30;     // frames a tube waits at the front before it flies (0.5 s)
 var PAINT_FLIGHT_FRAMES = 42;   // tube flight, 0.7 s
@@ -133,10 +134,10 @@ var CANVAS_DEFS = {
   },
   '3x3': {
     w: 3, h: 3, label: 'Ship in the sea', emoji: '\u26F5',
-    colors: ['blue', 'red', 'pink', 'lightblue'],
+    colors: ['teal', 'red', 'pink', 'lightblue'],
     parts: [
       { paint: 'lightblue', cx: 0.5, cy: 0.3, path: function (c, w, h) { c.rect(0, 0, w, 0.7 * h); } },
-      { paint: 'blue', cx: 0.5, cy: 0.85, path: function (c, w, h) {
+      { paint: 'teal', cx: 0.5, cy: 0.85, path: function (c, w, h) {
         c.moveTo(0, 0.68 * h);
         for (var i = 0; i < 6; i++) c.quadraticCurveTo((i + 0.5) / 6 * w, 0.62 * h, (i + 1) / 6 * w, 0.68 * h);
         c.lineTo(w, h); c.lineTo(0, h); c.closePath();
