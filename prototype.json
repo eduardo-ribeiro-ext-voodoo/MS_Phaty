@@ -6,7 +6,7 @@
   "showcaseLevel": {
     "name": "Vending Machine",
     "desc": "Pick boxes next to the machines to empty them.",
-    "mrbPerBox": 6,
+    "mrbPerBox": 9,
     "sortCap": 3,
     "lockButtons": 0,
     "grid": [
