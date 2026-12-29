@@ -1,8 +1,8 @@
 // ============================================================
 // duck.js — Rubber Ducks & Bathtubs (prototype)
 //
-// Rubber Ducks rest on Duck boxes. Opening a box next to a Duck
-// (or the Duck's own box) knocks the Duck down: it falls through
+// Rubber Ducks rest on Duck boxes. Opening a Duck's own box (only
+// that box; its neighbours do nothing) drops the Duck: it falls through
 // the funnel like a big marble and lands on the belt, where it
 // takes up 2 marble slots.
 //
@@ -60,16 +60,8 @@ function duckTubCovers(box) {
 
 // ── Tap hook (called by handleTap after a box opens) ──
 function duckOnBoxOpened(idx) {
-  var row = Math.floor(idx / L.cols), col = idx % L.cols;
-  var cells = [idx];
-  if (row > 0)          cells.push((row - 1) * L.cols + col);
-  if (row < L.rows - 1) cells.push((row + 1) * L.cols + col);
-  if (col > 0)          cells.push(row * L.cols + (col - 1));
-  if (col < L.cols - 1) cells.push(row * L.cols + (col + 1));
-  for (var i = 0; i < cells.length; i++) {
-    var b = stock[cells[i]];
-    if (b && b.hasDuck) duckKnockDown(b);
-  }
+  var b = stock[idx];
+  if (b && b.hasDuck) duckKnockDown(b);
 }
 
 function duckKnockDown(b) {

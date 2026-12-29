@@ -1,7 +1,7 @@
 {
   "name": "Rubber Ducks",
-  "description": "Rubber Ducks rest on top of boxes. Opening a box next to a Duck (or the box it sits on) knocks it down onto the belt, where one Duck takes the space of 2 marbles. Some customers are covered by a Bathtub full of water and soap foam: it takes no marbles, only Ducks. 3 Ducks fill a Bathtub; it lifts away and the customer underneath starts taking marbles.",
-  "howToPlay": "There are 6 Ducks on the boxes and 2 Bathtubs: one at the front of the 2nd column, blocking it from the start, and one further back in the 3rd column (the 7th customer). Open boxes next to the Ducks to drop them; the first 3 fill the front Bathtub. Extra Ducks ride the belt and take up space until the second Bathtub reaches the front. Level Editor: the Duck box type puts a Duck on a box; Bathtubs sets how many tubs the level has (0 = one per 3 Ducks).",
+  "description": "Rubber Ducks rest on top of boxes. Opening the box a Duck sits on drops the Duck onto the belt (opening the boxes around it does not), where one Duck takes the space of 2 marbles. Some customers are covered by a Bathtub full of water and soap foam: it takes no marbles, only Ducks. 3 Ducks fill a Bathtub; it lifts away and the customer underneath starts taking marbles.",
+  "howToPlay": "There are 6 Ducks on the boxes and 2 Bathtubs: one at the front of the 2nd column, blocking it from the start, and one further back in the 3rd column (the 7th customer). Open a Duck's box to drop it; the first 3 fill the front Bathtub. Extra Ducks ride the belt and take up space until the second Bathtub reaches the front. Level Editor: the Duck box type puts a Duck on a box; Bathtubs sets how many tubs the level has (0 = one per 3 Ducks).",
   "author": "Anastasiia Baeva",
   "showcaseLevel": {
     "name": "Rubber Ducks",
