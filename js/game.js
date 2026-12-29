@@ -142,6 +142,9 @@ function initGame() {
     }
   }
 
+  // Fountain prototype: covers must exist before the first reveal pass
+  fountainInit(lvl, colorMarblesTotal);
+
   // ── Reveal boxes that currently have an open path to the bottom ──
   updateBoxReveals(false);
 
@@ -182,6 +185,7 @@ function updateBoxReveals(animate) {
     if (!s) { passable[i] = false; continue; }
     if (s.isWall) { passable[i] = false; continue; }
     if (s.isTunnel) { passable[i] = false; continue; }
+    if (fountainCoversCell(i)) { passable[i] = false; continue; }
     passable[i] = !!(s.empty || s.used);
   }
 
@@ -222,6 +226,7 @@ function updateBoxReveals(animate) {
     if (!b) continue;
     if (b.isWall || b.isTunnel || b.empty || b.used) continue;
     if (b.spawning) continue;
+    if (fountainCoversCell(k)) { b.revealed = false; b.revealT = 0; continue; }
 
     var br = Math.floor(k / L.cols), bcol = k % L.cols;
     var hasPath = false;
@@ -318,6 +323,7 @@ function isBoxTappable(idx) {
   if (b.empty || b.used) return false;
   if (b.spawning || b.revealT > 0) return false;
   if (b.iceHP > 0) return false;
+  if (b.fountainHold || fountainCoversCell(idx)) return false;
   return b.revealed;
 }
 
@@ -332,6 +338,7 @@ function handleTap(px, py) {
     var b = stock[i];
     if (b.isTunnel || b.isWall) continue;  // skip tunnels and walls in tap handler
     if (b.empty || b.used || b.spawning || b.revealT > 0) continue;
+    if (fountainCoversCell(i)) continue;   // under a Fountain: the tap lands on the Fountain
     if (px >= b.x && px <= b.x + L.bw && py >= b.y && py <= b.y + L.bh) {
       if (!isBoxTappable(i)) { b.shakeT = 0.5; return; }
       b.popT = 1;
@@ -339,6 +346,7 @@ function handleTap(px, py) {
       spawnBurst(b.x + L.bw / 2, b.y + L.bh / 2, COLORS[b.ci].fill, 18);
       spawnPhysMarbles(b);
       damageAdjacentIce(i);
+      fountainOnBoxOpened(i);
       return;
     }
   }
@@ -382,6 +390,7 @@ function update() {
       var col = sortCols[c]; var tv = -1;
       for (var r = 0; r < col.length; r++) { if (col[r].vis) { tv = r; break; } }
       if (tv < 0 || col[tv].ci !== slot.marble) continue;
+      if (col[tv].fountainHold) continue;   // being repainted by a Fountain
       var inFlight = 0;
       for (var j = 0; j < jumpers.length; j++) if (jumpers[j].targetCol === c) inFlight++;
       if (col[tv].filled + inFlight >= SORT_CAP) continue;
@@ -514,6 +523,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
+  fountainUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -545,11 +555,13 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
+    drawFountains();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
     drawJumpers();
     drawSortArea();
+    drawFountainFX();
     drawBackButton();
     drawParticles();
     drawDebugWalls();

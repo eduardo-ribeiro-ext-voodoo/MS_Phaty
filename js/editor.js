@@ -17,6 +17,8 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
+  fountainMode: false,  // Fountain prototype: true when placing fountains
+  fountains: [],        // Fountain prototype: [{ r, c }] top-left cells, max 3
   visible: false
 };
 
@@ -34,6 +36,8 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
+  editor.fountainMode = false;
+  editor.fountains = [];
 }
 
 function showEditor(fresh) {
@@ -100,10 +104,52 @@ function editorRenderGrid() {
     cell.addEventListener('contextmenu', editorCellErase);
     el.appendChild(cell);
   }
+  editorRenderFountains(el);
+}
+
+// Fountain prototype: 2x2 overlays on the grid (clicks pass through to the cells)
+function editorRenderFountains(el) {
+  for (var f = 0; f < editor.fountains.length; f++) {
+    var p = editor.fountains[f];
+    var ov = document.createElement('div');
+    ov.className = 'ed-fountain';
+    ov.style.left = 'calc(' + p.c + ' * ((100% - 24px) / 7 + 4px))';
+    ov.style.top = 'calc(' + p.r + ' * ((100% - 24px) / 7 + 4px))';
+    ov.innerHTML = '<span>\u26F2</span><small>Fountain ' + (f + 1) + '</small>';
+    el.appendChild(ov);
+  }
+}
+
+function editorFountainAt(idx) {
+  var r = Math.floor(idx / 7), c = idx % 7;
+  for (var f = 0; f < editor.fountains.length; f++) {
+    var p = editor.fountains[f];
+    if (r >= p.r && r <= p.r + 1 && c >= p.c && c <= p.c + 1) return f;
+  }
+  return -1;
+}
+
+function editorToggleFountain(idx) {
+  var hit = editorFountainAt(idx);
+  if (hit >= 0) { editor.fountains.splice(hit, 1); return; }
+  if (editor.fountains.length >= FOUNTAIN_MAX) { editorShowToast('Max ' + FOUNTAIN_MAX + ' fountains per level'); return; }
+  var r = Math.min(Math.floor(idx / 7), 5), c = Math.min(idx % 7, 5);
+  for (var f = 0; f < editor.fountains.length; f++) {
+    var p = editor.fountains[f];
+    if (Math.abs(p.r - r) < 2 && Math.abs(p.c - c) < 2) { editorShowToast('Fountains cannot overlap'); return; }
+  }
+  editor.fountains.push({ r: r, c: c });
 }
 
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+
+  if (editor.fountainMode) {
+    editorToggleFountain(idx);
+    editorRenderGrid();
+    editorUpdateStats();
+    return;
+  }
 
   if (editor.wallMode) {
     // Wall placement mode
@@ -178,13 +224,14 @@ function editorRenderToolbar() {
     var id = BoxTypeOrder[t];
     var bt = BoxTypes[id];
     var tb = document.createElement('button');
-    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && editor.activeType === id ? ' active' : '');
+    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.fountainMode && editor.activeType === id ? ' active' : '');
     tb.textContent = bt.label;
     tb.setAttribute('data-type', id);
     tb.addEventListener('click', function () {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
+      editor.fountainMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -200,6 +247,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
+    editor.fountainMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -214,14 +262,35 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
+    editor.fountainMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
 
+  // Fountain mode button (prototype)
+  var fountainBtn = document.createElement('button');
+  fountainBtn.className = 'ed-type-btn' + (editor.fountainMode ? ' active' : '');
+  fountainBtn.textContent = '\u26F2 Fountain';
+  fountainBtn.style.borderColor = editor.fountainMode ? 'rgba(43,138,230,0.6)' : '';
+  fountainBtn.style.color = editor.fountainMode ? '#2B8AE6' : '';
+  fountainBtn.addEventListener('click', function () {
+    editor.fountainMode = true;
+    editor.tunnelMode = false;
+    editor.wallMode = false;
+    editorRenderToolbar();
+    editorRenderTunnelPanel();
+  });
+  typeRow.appendChild(fountainBtn);
+
   el.appendChild(typeRow);
 
-  if (editor.tunnelMode) {
+  if (editor.fountainMode) {
+    var fInfo = document.createElement('div');
+    fInfo.className = 'ed-color-row';
+    fInfo.innerHTML = '<span style="font-size:11px;color:#9C8A70">Click a cell to put a 2x2 Fountain there (it is the top-left cell; the boxes stay under it). Click a Fountain to remove it. Max ' + FOUNTAIN_MAX + '.</span>';
+    el.appendChild(fInfo);
+  } else if (editor.tunnelMode) {
     // Direction selector row
     var dirRow = document.createElement('div');
     dirRow.className = 'ed-color-row';
@@ -441,6 +510,7 @@ function editorFillRandom() {
 
 function editorClearAll() {
   for (var i = 0; i < 49; i++) editor.grid[i] = null;
+  editor.fountains = [];
   editor.selectedTunnel = -1;
   editorRenderGrid(); editorUpdateStats(); editorRenderTunnelPanel();
 }
@@ -567,6 +637,7 @@ function editorBuildLevel() {
     name: editor.name, desc: editor.desc,
     mrbPerBox: editor.mrbPerBox, sortCap: editor.sortCap,
     lockButtons: editor.lockButtons,
+    fountains: editor.fountains.map(function (p) { return { r: p.r, c: p.c }; }),
     grid: editor.grid.slice()
   };
 }
@@ -625,6 +696,7 @@ function editorImportJSON() {
       if (lvl.mrbPerBox) editor.mrbPerBox = lvl.mrbPerBox;
       if (lvl.sortCap) editor.sortCap = lvl.sortCap;
       if (lvl.lockButtons !== undefined) editor.lockButtons = lvl.lockButtons;
+      editor.fountains = fountainSanitize(lvl.fountains);
       if (lvl.name) editor.name = lvl.name;
       if (lvl.desc) editor.desc = lvl.desc;
       var nameEl = document.getElementById('ed-name');

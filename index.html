@@ -83,10 +83,13 @@
     background:rgba(255,255,255,0.7);font-family:'Fredoka',sans-serif;font-size:13px;color:#5A4A38;outline:none}
   .ed-text-row input:focus{border-color:rgba(123,82,160,0.5)}
   .ed-text-row label{font-size:11px;color:#9C8A70;width:42px;text-align:right;display:flex;align-items:center;justify-content:flex-end;flex-shrink:0}
-  #ed-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:320px;margin:0 auto}
+  #ed-grid{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:320px;margin:0 auto}
   .ed-cell{aspect-ratio:1;border-radius:6px;cursor:pointer;border:2px solid rgba(160,140,120,0.3);
     display:flex;align-items:center;justify-content:center;transition:transform 0.12s;-webkit-tap-highlight-color:transparent;
     position:relative}
+  .ed-fountain{position:absolute;width:calc(2 * (100% - 24px) / 7 + 4px);aspect-ratio:1;border-radius:9px;pointer-events:none;
+    background:rgba(43,138,230,0.45);border:3px solid #2B8AE6;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.35)}
+  .ed-fountain span{font-size:26px;line-height:1}.ed-fountain small{font-size:9px;font-weight:700}
   .ed-cell:hover{transform:scale(1.12);z-index:1}.ed-cell:active{transform:scale(0.92)}
   .ed-cell-dot{font-size:11px;font-weight:700;color:rgba(255,255,255,0.85);text-shadow:0 1px 2px rgba(0,0,0,0.2);pointer-events:none}
   .ed-tunnel-badge{position:absolute;top:-2px;right:-2px;background:rgba(255,180,60,0.92);color:#fff;
@@ -267,6 +270,7 @@
 <script src="js/physics.js"></script>
 <script src="js/tunnel.js"></script>
 <script src="js/wall.js"></script>
+<script src="js/fountain.js"></script>
 <script src="js/rendering.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/game.js"></script>
