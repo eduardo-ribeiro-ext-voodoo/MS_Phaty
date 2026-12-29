@@ -84,7 +84,7 @@ function duckKnockDown(b) {
 }
 
 function duckBoardPos(b) {
-  return { x: b.x + L.bw / 2, y: b.y + L.bh * 0.22 };
+  return { x: b.x + L.bw / 2, y: b.y + L.bh / 2 };
 }
 
 function duckSqueak() {
@@ -191,62 +191,43 @@ function duckUpdate() {
 
 // ── Drawing ──
 
-// A rubber Duck centred on (x, y). s = half its body length. dir 1 = faces right.
-function drawDuckShape(x, y, s, dir, rot, scale) {
-  dir = dir || 1;
+// Art: the rubber Duck faces right; the Bathtub is seen from above.
+var duckImg = new Image(); duckImg.src = 'img/duck.png';
+var tubImg = new Image();  tubImg.src = 'img/bathtub.png';
+var DUCK_IMG_ASPECT = 98 / 90;   // height / width of duck.png
+var TUB_IMG_CROP = [23, 19, 200, 106];   // the tub inside bathtub.png, without its see-through margin
+
+function duckImgReady(img) { return img.complete && img.naturalWidth > 0; }
+
+// A rubber Duck centred on (x, y), w wide. dir 1 = faces right.
+function drawDuckShape(x, y, w, dir, rot, scale) {
+  var h = w * DUCK_IMG_ASPECT;
   ctx.save();
   ctx.translate(x, y);
   if (rot) ctx.rotate(rot);
   if (scale && scale !== 1) ctx.scale(scale, scale);
-  ctx.scale(dir, 1);
-  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 4 * S; ctx.shadowOffsetY = 2 * S;
-  // body
-  var g = ctx.createLinearGradient(0, -s * 0.6, 0, s * 0.7);
-  g.addColorStop(0, '#FFE98A'); g.addColorStop(1, '#F5B800');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-s * 1.0, -s * 0.35);                                   // tail tip
-  ctx.quadraticCurveTo(-s * 0.75, s * 0.1, -s * 0.85, s * 0.25);
-  ctx.quadraticCurveTo(-s * 0.6, s * 0.72, s * 0.15, s * 0.68);
-  ctx.quadraticCurveTo(s * 0.95, s * 0.62, s * 0.85, s * 0.05);
-  ctx.quadraticCurveTo(s * 0.6, -s * 0.1, s * 0.1, -s * 0.05);
-  ctx.quadraticCurveTo(-s * 0.6, -s * 0.05, -s * 1.0, -s * 0.35);
-  ctx.closePath(); ctx.fill();
-  // head
-  ctx.beginPath(); ctx.arc(s * 0.38, -s * 0.48, s * 0.46, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  // beak
-  ctx.fillStyle = '#FF8A1F';
-  ctx.beginPath();
-  ctx.moveTo(s * 0.74, -s * 0.52);
-  ctx.quadraticCurveTo(s * 1.2, -s * 0.5, s * 1.12, -s * 0.32);
-  ctx.quadraticCurveTo(s * 0.95, -s * 0.24, s * 0.74, -s * 0.34);
-  ctx.closePath(); ctx.fill();
-  // wing
-  ctx.fillStyle = 'rgba(230,160,0,0.55)';
-  ctx.beginPath(); ctx.ellipse(-s * 0.15, s * 0.22, s * 0.42, s * 0.24, -0.25, 0, Math.PI * 2); ctx.fill();
-  // eye + shine
-  ctx.fillStyle = '#2A2020';
-  ctx.beginPath(); ctx.arc(s * 0.5, -s * 0.6, s * 0.09, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.63, s * 0.035, 0, Math.PI * 2); ctx.fill();
-  // head shine
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.beginPath(); ctx.ellipse(s * 0.22, -s * 0.72, s * 0.14, s * 0.08, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(dir || 1, 1);
+  if (duckImgReady(duckImg)) {
+    ctx.drawImage(duckImg, -w / 2, -h / 2, w, h);
+  } else {
+    ctx.fillStyle = '#FFD43B';
+    ctx.beginPath(); ctx.arc(0, 0, w * 0.45, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }
 
-function duckBeltSize() { return 8 * S * 1.7; }
+// Width of a Duck on the belt: it spans its 2 slots.
+function duckBeltSize() { return 8 * S * 3.0; }
 
-// Ducks still sitting on their boxes. Called from frame() after drawStock().
+// Ducks still sitting on their boxes, centred on the box. Called from frame() after drawStock().
 function drawDuckBoardLayer() {
-  var s = Math.min(L.bw, L.bh) * 0.36;
+  var w = Math.min(L.bw, L.bh) * 0.78;
   for (var i = 0; i < boardDucks.length; i++) {
     var b = boardDucks[i];
     var p = duckBoardPos(b);
     var bob = Math.sin(tick * 0.06 + b.idlePhase) * 1.2 * S;
-    var tilt = Math.sin(tick * 0.04 + b.idlePhase) * 0.08;
-    drawDuckShape(p.x, p.y - s * 0.3 + bob, s, (i % 2 === 0) ? 1 : -1, tilt, 1);
+    var tilt = Math.sin(tick * 0.04 + b.idlePhase) * 0.06;
+    drawDuckShape(p.x, p.y + bob, w, (i % 2 === 0) ? 1 : -1, tilt, 1);
   }
 }
 
@@ -262,7 +243,7 @@ function drawBeltDuck(si, bounce) {
   var dx = a.x - b.x, dy = a.y - b.y;
   var dir = dx >= 0 ? 1 : -1;
   var rot = dir > 0 ? Math.atan2(dy, dx) : Math.atan2(-dy, -dx);
-  drawDuckShape(x, y - 2 * S, duckBeltSize(), dir, rot * 0.5, bounce);
+  drawDuckShape(x, y - 3 * S, duckBeltSize(), dir, rot * 0.5, bounce);
 }
 
 // A Duck hopping from the belt into its Bathtub. Called by drawJumpers().
@@ -273,14 +254,15 @@ function drawJumpingDuck(j, x, y) {
 
 // Where each Duck floats inside a Bathtub, in the customer's local coordinates.
 function duckTubSpot(k) {
-  return { x: (k - 1) * L.sBw / 4, y: -L.sBh * 0.12 };
+  return { x: (k - 1) * L.sBw * 0.27, y: 0 };
 }
 
 // The Bathtub over a customer. Called by drawSortArea() inside the customer's
-// transform (origin at the customer's centre). isFront = it takes Ducks now.
+// transform (origin at the customer's centre). While it is full of water it
+// hides the customer completely; once 3 Ducks are in it lifts away.
 function drawTubCover(box, isFront) {
   var tub = box.tub;
-  var w = L.sBw * 1.04, h = L.sBh * 1.15;
+  var w = L.sBw * 1.12, h = L.sBh * 1.6;      // a little bigger than the customer on every side
   ctx.save();
   if (tub.done) {
     var t = 1 - tub.liftT;                   // 0 → 1 while lifting away
@@ -291,79 +273,36 @@ function drawTubCover(box, isFront) {
     var sq = Math.sin(tub.splashT * Math.PI);
     ctx.scale(1 + sq * 0.06, 1 - sq * 0.05);
   }
+  if (!isFront && !tub.done) ctx.globalAlpha = 0.85;
 
-  var rimY = -h * 0.12;                       // water line / rim height
-  var bodyTop = rimY, bodyBot = h / 2;
-  var r = 10 * S;
-
-  // feet
-  ctx.fillStyle = '#C9A24A';
-  for (var f = -1; f <= 1; f += 2) {
-    ctx.beginPath(); ctx.ellipse(f * w * 0.36, bodyBot - 1 * S, w * 0.05, h * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  if (duckImgReady(tubImg)) {
+    ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 5 * S; ctx.shadowOffsetY = 3 * S;
+    ctx.drawImage(tubImg, TUB_IMG_CROP[0], TUB_IMG_CROP[1], TUB_IMG_CROP[2], TUB_IMG_CROP[3], -w / 2, -h / 2, w, h);
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  } else {
+    ctx.fillStyle = '#F4ECE6'; rRect(-w / 2, -h / 2, w, h, h * 0.45); ctx.fill();
+    ctx.fillStyle = '#6EC6F0'; rRect(-w * 0.44, -h * 0.36, w * 0.88, h * 0.72, h * 0.35); ctx.fill();
   }
 
-  // porcelain body
-  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 5 * S; ctx.shadowOffsetY = 3 * S;
-  var g = ctx.createLinearGradient(0, bodyTop, 0, bodyBot);
-  g.addColorStop(0, isFront ? '#FFFFFF' : '#F1F4F8'); g.addColorStop(1, isFront ? '#D6E4F2' : '#C3CDD8');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-w / 2, bodyTop);
-  ctx.lineTo(w / 2, bodyTop);
-  ctx.quadraticCurveTo(w / 2, bodyBot, w / 2 - r * 2, bodyBot - 2 * S);
-  ctx.lineTo(-w / 2 + r * 2, bodyBot - 2 * S);
-  ctx.quadraticCurveTo(-w / 2, bodyBot, -w / 2, bodyTop);
-  ctx.closePath(); ctx.fill();
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = 'rgba(120,140,165,0.6)'; ctx.lineWidth = 1 * S; ctx.stroke();
-
-  // water surface
-  ctx.fillStyle = isFront ? '#7CCBFF' : '#9CC4DE';
-  ctx.beginPath(); ctx.ellipse(0, rimY, w / 2 - 1 * S, h * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-  // rim
-  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5 * S;
-  ctx.beginPath(); ctx.ellipse(0, rimY, w / 2 - 1 * S, h * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
-
-  // ducks already in the tub (behind the foam)
+  // Ducks already in the tub, bobbing on the water
+  var dw = Math.min(L.sBh * 0.95, L.sBw * 0.26);
   for (var k = 0; k < tub.ducks && k < DUCKS_PER_TUB; k++) {
     var sp = duckTubSpot(k);
     var bob = Math.sin(tick * 0.08 + k * 1.7) * 1 * S;
-    drawDuckShape(sp.x, sp.y - h * 0.08 + bob, Math.min(duckBeltSize(), L.sBw * 0.13), k % 2 === 0 ? 1 : -1, 0, 1);
+    drawDuckShape(sp.x, sp.y + bob, dw, k % 2 === 0 ? 1 : -1, 0, 1);
   }
 
-  // soap foam: bubbles heaped on the water and over the rim
-  // big clumps at both ends, small ones between the Ducks so the water shows
-  var bubbles = [[-0.44, 0.17], [-0.33, 0.13], [-0.13, 0.07], [0.12, 0.08], [0.33, 0.14], [0.44, 0.18], [-0.38, 0.1], [0.39, 0.1]];
-  for (var i = 0; i < bubbles.length; i++) {
-    var bx = bubbles[i][0] * w;
-    var wob = Math.sin(tick * 0.05 + i * 1.3) * 0.8 * S;
-    var br = h * bubbles[i][1];
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';
-    ctx.beginPath(); ctx.arc(bx, rimY - br * 0.25 + wob, br, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(200,230,255,0.7)';
-    ctx.beginPath(); ctx.arc(bx + br * 0.3, rimY + br * 0.15 + wob, br * 0.45, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // floating soap bubbles drifting up
-  for (var q = 0; q < 3; q++) {
-    var life = ((tick * 0.012 + q * 0.33) % 1);
-    var qx = (q - 1) * w * 0.3 + Math.sin(tick * 0.04 + q) * 3 * S;
-    var qy = rimY - life * h * 0.9;
-    ctx.strokeStyle = 'rgba(160,210,255,' + (0.8 * (1 - life)) + ')';
-    ctx.lineWidth = 1 * S;
-    ctx.beginPath(); ctx.arc(qx, qy, (2 + q) * S, 0, Math.PI * 2); ctx.stroke();
-  }
-
-  // empty duck places on the tub's front (filled ones glow)
+  // How many Ducks it still needs: one dot per Duck, lit when filled
   for (var p = 0; p < DUCKS_PER_TUB; p++) {
-    var px = (p - 1) * w * 0.16, py = bodyBot - h * 0.22;
-    ctx.fillStyle = p < tub.ducks ? '#FFC21A' : 'rgba(120,140,165,0.35)';
-    ctx.beginPath(); ctx.arc(px, py, 2.6 * S, 0, Math.PI * 2); ctx.fill();
+    var px = (p - 1) * 7 * S, py = h * 0.36;
+    ctx.fillStyle = p < tub.ducks ? '#FFC21A' : 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = 'rgba(80,120,150,0.5)'; ctx.lineWidth = 1 * S;
+    ctx.beginPath(); ctx.arc(px, py, 2.6 * S, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
   if (box.shineT > 0 && !tub.done) {
     ctx.fillStyle = 'rgba(255,255,255,' + box.shineT * 0.4 + ')';
-    rRect(-w / 2, -h / 2, w, h, 8 * S); ctx.fill();
+    rRect(-w / 2, -h / 2, w, h, h * 0.45); ctx.fill();
   }
   ctx.restore();
 }
