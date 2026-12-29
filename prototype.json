@@ -1,49 +1,55 @@
 {
   "name": "Fountain",
-  "description": "A Fountain is a 2x2 cover sitting on four boxes. Every box you open next to it feeds it: the first 3 fill its three tiers with water, the 4th makes it shine like a rainbow and pick the level's most popular colour. Then it overflows: one box of the rarest colour, and that box's customers, are painted into the popular colour, and the Fountain is gone, freeing the boxes under it. Up to 3 Fountains per level.",
-  "howToPlay": "Open boxes from the bottom. Each box you open beside a Fountain fills one tier (the dots under it count the picks); the 4th pick next to it sets it off. Each Fountain paints a box of the rarest colour in the top row, the one furthest from the conveyor, plus its customers. Boxes in the middle column feed both Fountains at once. Level Editor: the Fountain tool places a 2x2 Fountain with the clicked cell as its top-left corner (max 3); click it again to remove it.",
+  "description": "A Fountain is a 2x2 cover sitting on four boxes. Every box you open next to it feeds it: the first 3 fill its three tiers with water, the 4th makes it shine like a rainbow and pick the level's most popular colour. Then it overflows: the rarest-colour box furthest from the conveyor, and that box's customers, are painted into the popular colour, and the Fountain is gone, freeing the boxes under it. Up to 3 Fountains per level.",
+  "howToPlay": "Follow the customers. Each box you open beside a Fountain fills one tier (the dots under it count the picks); the 4th pick next to it sets it off. In the demo, pink customers arrive right after each Fountain is ready, but the pink boxes sit in the far top corners: the Fountain paints one of them and its customers blue, and the blue boxes it frees serve them at once. The upper Fountain can only fire after the lower one, because two of its feeding boxes are under the lower Fountain. Level Editor: the Fountain tool places a 2x2 Fountain with the clicked cell as its top-left corner (max 3); click it again to remove it. Editor levels shuffle their customers.",
   "author": "Anastasiia Baeva",
   "showcaseLevel": {
-    "name": "Two Fountains",
-    "desc": "Feed the Fountains; turn the rare colour into the popular one.",
+    "name": "Fountain Tower",
+    "desc": "Fill the lower Fountain first; it frees the boxes that feed the upper one.",
     "mrbPerBox": 9,
     "sortCap": 3,
     "lockButtons": 0,
     "fountains": [
       {
-        "r": 4,
-        "c": 1
+        "r": 3,
+        "c": 2
       },
       {
-        "r": 4,
-        "c": 4
+        "r": 1,
+        "c": 2
       }
     ],
     "grid": [
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
       null,
       null,
       null,
       null,
       null,
       {
-        "ci": 5,
+        "ci": 0,
         "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "wall": true
       },
       {
         "ci": 2,
@@ -54,6 +60,46 @@
         "type": "default"
       },
       {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
         "ci": 1,
         "type": "default"
       },
@@ -66,35 +112,7 @@
         "type": "default"
       },
       {
-        "ci": 5,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
         "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 2,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 0,
         "type": "default"
       },
       {
@@ -106,11 +124,7 @@
         "type": "default"
       },
       {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 3,
+        "ci": 1,
         "type": "default"
       },
       {
@@ -121,6 +135,15 @@
         "ci": 2,
         "type": "default"
       },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
       {
         "ci": 4,
         "type": "default"
@@ -130,29 +153,138 @@
         "type": "default"
       },
       {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
         "ci": 1,
+        "type": "default"
+      },
+      null,
+      null,
+      null,
+      {
+        "ci": 2,
         "type": "default"
       },
       {
         "ci": 2,
         "type": "default"
       },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      }
+      null,
+      null,
+      null
+    ],
+    "customerOrder": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      3,
+      3,
+      3,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      3,
+      3,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      4,
+      4,
+      4,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      3,
+      3,
+      3,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      1,
+      1,
+      1
     ]
   }
 }

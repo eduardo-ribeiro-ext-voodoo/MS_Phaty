@@ -152,7 +152,10 @@ function initGame() {
   var allBoxes = [];
   for (var c = 0; c < NUM_COLORS; c++) for (var r = 0; r < sortPerColor[c]; r++)
     allBoxes.push({ ci: c, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0 });
-  shuffle(allBoxes);
+  // Fountain prototype: a level may fix the customer order (list of colour
+  // indices, dealt across the 4 columns in turn). Used only when its colour
+  // counts match; otherwise the order is shuffled as usual.
+  if (!fountainApplyCustomerOrder(lvl, allBoxes)) shuffle(allBoxes);
   sortCols = [[], [], [], []];
   for (var i = 0; i < allBoxes.length; i++) sortCols[i % 4].push(allBoxes[i]);
 

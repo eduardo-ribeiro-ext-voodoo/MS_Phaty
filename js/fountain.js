@@ -91,6 +91,25 @@ function fountainInit(lvl, colorTotals) {
   }
 }
 
+// Optional fixed customer order from level data (`customerOrder`: colour
+// indices, front first, dealt across the 4 columns in turn). Applied only if
+// it has exactly the customers the level needs; returns false otherwise so
+// initGame shuffles as usual (levels made in the editor have none).
+function fountainApplyCustomerOrder(lvl, customers) {
+  var order = lvl && lvl.customerOrder;
+  if (!order || order.length !== customers.length) return false;
+  var need = [], have = [];
+  for (var c = 0; c < NUM_COLORS; c++) { need.push(0); have.push(0); }
+  for (var i = 0; i < customers.length; i++) need[customers[i].ci]++;
+  for (var k = 0; k < order.length; k++) {
+    if (order[k] < 0 || order[k] >= NUM_COLORS) return false;
+    have[order[k]]++;
+  }
+  for (var c2 = 0; c2 < NUM_COLORS; c2++) if (need[c2] !== have[c2]) return false;
+  for (var j = 0; j < customers.length; j++) customers[j].ci = order[j];
+  return true;
+}
+
 // ── Tap hook (called by handleTap after a box opens) ──
 function fountainOnBoxOpened(idx) {
   for (var i = 0; i < fountains.length; i++) {
@@ -252,7 +271,7 @@ function fountainSplash(x, y, ci, n) {
     var a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 4;
     particles.push({ x: x, y: y, vx: Math.cos(a) * sp * S, vy: Math.sin(a) * sp * S - 2 * S,
       r: (2 + Math.random() * 3.5) * S,
-      color: col ? (Math.random() > 0.4 ? col.fill : col.light) : (Math.random() > 0.5 ? '#7FD4FF' : '#D6F2FF'),
+      color: col ? (Math.random() > 0.4 ? col.fill : col.light) : (Math.random() > 0.5 ? '#A8E8FF' : '#E4F8FF'),
       life: 1, decay: 0.02 + Math.random() * 0.02, grav: true });
   }
 }
@@ -260,7 +279,7 @@ function fountainSplash(x, y, ci, n) {
 function fountainRemove(f) {
   f.state = 'gone';
   var g = fountainGeom(f);
-  spawnBurst(g.cx, g.y + g.h / 2, '#9FDBFF', 22);
+  spawnBurst(g.cx, g.y + g.h / 2, '#B4EAFF', 22);
   spawnConfetti(g.cx, g.y + g.h / 2, 18);
   updateBoxReveals(true);
 }
@@ -348,7 +367,8 @@ function fountainTierColors(f, layer) {
     var c = COLORS[f.ci];
     return { body: c.fill, dark: c.dark, rim: c.light, inner: c.light };
   }
-  return { body: '#4FB6F5', dark: '#2479C9', rim: '#9BE0FF', inner: '#6CCBFF' };
+  // Pale sky-blue water, clearly lighter than the blue marbles (#4A9FFF).
+  return { body: '#A8E8FF', dark: '#62C3EC', rim: '#E4F8FF', inner: '#C6F0FF' };
 }
 
 function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
@@ -498,7 +518,7 @@ function drawFountainBody(f) {
     for (var p = 0; p < FOUNTAIN_LAYERS + 1; p++) {
       var px = g.cx + (p - 1.5) * pr * 3;
       ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
-      if (p < f.filled) ctx.fillStyle = '#9BE0FF';
+      if (p < f.filled) ctx.fillStyle = '#C6F0FF';
       else if (p === FOUNTAIN_LAYERS && f.readyT > 0) ctx.fillStyle = 'hsl(' + (tick * 6 % 360) + ',95%,70%)';
       else ctx.fillStyle = 'rgba(0,30,80,0.35)';
       ctx.fill();
@@ -518,7 +538,7 @@ function fountainDrawMarble(f, x, y, r) {
   } else if (f.ci >= 0 && f.state !== 'fill') {
     light = COLORS[f.ci].light; mid = COLORS[f.ci].fill; dark = COLORS[f.ci].dark;
   } else {
-    light = '#E6F7FF'; mid = '#7FCBF5'; dark = '#3C8FCF';
+    light = '#F6FDFF'; mid = '#B4EAFF'; dark = '#6CC2EA';
   }
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1.5 * S;
@@ -549,7 +569,7 @@ function drawFountainFX() {
     var x = dr.fx + (dr.tx - dr.fx) * t;
     var y = dr.fy + (dr.ty - dr.fy) * t - arc;
     var r = 5 * S * (dr.size || 1);
-    var col = dr.ci >= 0 ? COLORS[dr.ci] : { fill: '#6CCBFF', light: '#D6F2FF', dark: '#2479C9' };
+    var col = dr.ci >= 0 ? COLORS[dr.ci] : { fill: '#A8E8FF', light: '#E4F8FF', dark: '#62C3EC' };
     // trail
     for (var k = 1; k <= 3; k++) {
       var tt = Math.max(0, t - k * 0.04);
