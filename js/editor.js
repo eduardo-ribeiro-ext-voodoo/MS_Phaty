@@ -17,6 +17,9 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
+  sandMode: false,      // Sand Bucket prototype: true when placing sand covers
+  sandGroup: 0,         // which bucket group (0-5)
+  sandPart: 'bucket',   // 'bucket' | 'block' | 'erase'
   visible: false
 };
 
@@ -34,6 +37,9 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
+  editor.sandMode = false;
+  editor.sandGroup = 0;
+  editor.sandPart = 'bucket';
 }
 
 function showEditor(fresh) {
@@ -95,6 +101,7 @@ function editorRenderGrid() {
       cell.style.background = 'rgba(180,165,145,0.25)';
       cell.style.borderColor = 'rgba(160,140,120,0.3)';
     }
+    if (v && v.sand && v.ci >= 0) editorSandCellStyle(cell, v);
     cell.setAttribute('data-idx', i);
     cell.addEventListener('click', editorCellClick);
     cell.addEventListener('contextmenu', editorCellErase);
@@ -104,6 +111,11 @@ function editorRenderGrid() {
 
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+
+  if (editor.sandMode) {
+    editorSandClick(idx);
+    return;
+  }
 
   if (editor.wallMode) {
     // Wall placement mode
@@ -144,7 +156,9 @@ function editorCellClick(e) {
       if (existing && !existing.tunnel && !existing.wall && existing.ci === editor.activeColor && existing.type === editor.activeType) {
         editor.grid[idx] = null;
       } else {
+        var keepSand = existing && existing.sand && !existing.tunnel && !existing.wall ? existing.sand : null;
         editor.grid[idx] = { ci: editor.activeColor, type: editor.activeType };
+        if (keepSand) editor.grid[idx].sand = keepSand;
       }
       if (editor.selectedTunnel === idx) editor.selectedTunnel = -1;
     }
@@ -178,13 +192,14 @@ function editorRenderToolbar() {
     var id = BoxTypeOrder[t];
     var bt = BoxTypes[id];
     var tb = document.createElement('button');
-    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && editor.activeType === id ? ' active' : '');
+    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.sandMode && editor.activeType === id ? ' active' : '');
     tb.textContent = bt.label;
     tb.setAttribute('data-type', id);
     tb.addEventListener('click', function () {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
+      editor.sandMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -200,6 +215,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
+    editor.sandMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -214,14 +230,32 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
+    editor.sandMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
 
+  // Sand Bucket prototype: sand cover mode button
+  var sandBtn = document.createElement('button');
+  sandBtn.className = 'ed-type-btn' + (editor.sandMode ? ' active' : '');
+  sandBtn.textContent = '\uD83E\uDEA3 Sand';
+  sandBtn.style.borderColor = editor.sandMode ? 'rgba(201,161,96,0.8)' : '';
+  sandBtn.style.color = editor.sandMode ? '#A87C35' : '';
+  sandBtn.addEventListener('click', function () {
+    editor.sandMode = true;
+    editor.wallMode = false;
+    editor.tunnelMode = false;
+    editorRenderToolbar();
+    editorRenderTunnelPanel();
+  });
+  typeRow.appendChild(sandBtn);
+
   el.appendChild(typeRow);
 
-  if (editor.tunnelMode) {
+  if (editor.sandMode) {
+    editorRenderSandToolbar(el);
+  } else if (editor.tunnelMode) {
     // Direction selector row
     var dirRow = document.createElement('div');
     dirRow.className = 'ed-color-row';
@@ -526,6 +560,9 @@ function editorUpdateStats() {
       warn = 'Total blocker marbles (' + totalBlockers + ') must be a multiple of 3';
     }
   }
+  var sandInfo = editorSandStats();
+  html += sandInfo.html;
+  if (!warn && sandInfo.warn) warn = sandInfo.warn;
   if (warn) html += '<span class="ed-stat-warn">' + warn + '</span>';
   el.innerHTML = html;
 }

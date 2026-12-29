@@ -160,6 +160,9 @@ function initGame() {
     var lockRow = Math.min(2 + Math.floor(Math.random() * 4), sortCols[lockCol].length);
     sortCols[lockCol].splice(lockRow, 0, { type: 'lock', ci: -1, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0, triggerT: 0, triggered: false });
   }
+
+  // Sand Bucket prototype
+  sandInit(lvl);
 }
 
 // === REVEAL — PATH TO BOTTOM ===
@@ -318,6 +321,7 @@ function isBoxTappable(idx) {
   if (b.empty || b.used) return false;
   if (b.spawning || b.revealT > 0) return false;
   if (b.iceHP > 0) return false;
+  if (sandBlocksBox(idx)) return false;   // under a sand cover
   return b.revealed;
 }
 
@@ -339,6 +343,7 @@ function handleTap(px, py) {
       spawnBurst(b.x + L.bw / 2, b.y + L.bh / 2, COLORS[b.ci].fill, 18);
       spawnPhysMarbles(b);
       damageAdjacentIce(i);
+      sandOnPick(i);
       return;
     }
   }
@@ -514,6 +519,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
+  sandUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -545,11 +551,13 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
+    drawSandLayer();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
     drawJumpers();
     drawSortArea();
+    drawSandFx();
     drawBackButton();
     drawParticles();
     drawDebugWalls();
