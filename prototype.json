@@ -84,7 +84,10 @@
         "wall": true
       },
       null,
-      null,
+      {
+        "ci": 3,
+        "type": "default"
+      },
       {
         "ci": 0,
         "type": "default"
