@@ -264,6 +264,7 @@ function drawPhysMarbles() {
   for (var i = 0; i < physMarbles.length; i++) {
     var m = physMarbles[i];
     var bounce = m.spawnT > 0 ? (1 + Math.sin(m.spawnT * Math.PI) * 0.4) : 1;
+    if (m.ci === DUCK_CI) { drawFallingDuck(m, bounce); continue; }
     drawMarble(m.x, m.y, m.r, m.ci, bounce);
   }
 }
@@ -294,6 +295,7 @@ function drawBelt() {
         ctx.beginPath(); ctx.arc(pos.x, pos.y, slotR * 1.6 * pulse, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+      if (slot.marble === DUCK_CI) { if (slot.duck === 'head') drawBeltDuck(i, bs); continue; }
       drawMarble(pos.x, pos.y, slotR * 0.8 * cal.marble.s, slot.marble, bs);
     }
   }
@@ -373,6 +375,7 @@ function drawJumpers() {
       particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 0.5 * S, vy: 0.5 * S,
         r: (2 + Math.random() * 2) * S, color: COLORS[j.ci].light, life: 0.6, decay: 0.04, grav: false });
     }
+    if (j.ci === DUCK_CI) { drawJumpingDuck(j, x, y); continue; }
     drawMarble(x, y, slotR * 0.8 * cal.marble.s, j.ci, arcScale);
   }
 }
@@ -432,6 +435,7 @@ function drawSortArea() {
         for (var j2 = 0; j2 < b.filled; j2++) drawMarble((j2 - 1) * sp, 0, mrr, b.ci);
         for (var j2 = b.filled; j2 < SORT_CAP; j2++) { ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc((j2 - 1) * sp, 0, mrr * 0.55, 0, Math.PI * 2); ctx.fill(); }
       }
+      if (b.tub) drawTubCover(b, vi === 0);
       ctx.restore();
     }
     if (hiddenCount > 0) {

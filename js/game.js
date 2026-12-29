@@ -160,6 +160,9 @@ function initGame() {
     var lockRow = Math.min(2 + Math.floor(Math.random() * 4), sortCols[lockCol].length);
     sortCols[lockCol].splice(lockRow, 0, { type: 'lock', ci: -1, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0, triggerT: 0, triggered: false });
   }
+
+  // Rubber Ducks prototype
+  duckInit(lvl);
 }
 
 // === REVEAL — PATH TO BOTTOM ===
@@ -339,6 +342,7 @@ function handleTap(px, py) {
       spawnBurst(b.x + L.bw / 2, b.y + L.bh / 2, COLORS[b.ci].fill, 18);
       spawnPhysMarbles(b);
       damageAdjacentIce(i);
+      duckOnBoxOpened(i);
       return;
     }
   }
@@ -377,11 +381,13 @@ function update() {
   // Belt → sort matching
   for (var si = 0; si < BELT_SLOTS; si++) {
     var slot = beltSlots[si]; if (slot.marble < 0) continue;
+    if (slot.marble === DUCK_CI) { duckTryJump(si); continue; }   // Ducks only go to Bathtubs
     var slotT = getSlotT(si);
     for (var c = 0; c < 4; c++) {
       var col = sortCols[c]; var tv = -1;
       for (var r = 0; r < col.length; r++) { if (col[r].vis) { tv = r; break; } }
       if (tv < 0 || col[tv].ci !== slot.marble) continue;
+      if (duckTubCovers(col[tv])) continue;   // a customer under a Bathtub takes no marbles
       var inFlight = 0;
       for (var j = 0; j < jumpers.length; j++) if (jumpers[j].targetCol === c) inFlight++;
       if (col[tv].filled + inFlight >= SORT_CAP) continue;
@@ -399,11 +405,17 @@ function update() {
 
   // Jumper animation
   for (var i = jumpers.length - 1; i >= 0; i--) {
-    var j = jumpers[i]; j.t += 0.04;
+    var j = jumpers[i];
+    if (j.ci === DUCK_CI) {
+      j.t += DUCK_JUMP_SPEED;
+      if (j.t >= 1) { duckLand(j); jumpers.splice(i, 1); }
+      continue;
+    }
+    j.t += 0.04;
     if (j.t >= 1) {
       var col = sortCols[j.targetCol]; var tv = -1;
       for (var r = 0; r < col.length; r++) { if (col[r].vis) { tv = r; break; } }
-      if (tv >= 0 && col[tv].ci === j.ci) {
+      if (tv >= 0 && col[tv].ci === j.ci && !duckTubCovers(col[tv])) {
         col[tv].filled++;
         col[tv].squishT = 1;
         sfx.sort();
@@ -514,6 +526,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
+  duckUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -545,6 +558,7 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
+    drawDuckBoardLayer();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
