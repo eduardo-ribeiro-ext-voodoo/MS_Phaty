@@ -161,8 +161,8 @@ function initGame() {
     sortCols[lockCol].splice(lockRow, 0, { type: 'lock', ci: -1, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0, triggerT: 0, triggered: false });
   }
 
-  // Sand Bucket prototype
-  sandInit(lvl);
+  // Jam Jar prototype
+  jamInit(lvl);
 }
 
 // === REVEAL — PATH TO BOTTOM ===
@@ -321,7 +321,7 @@ function isBoxTappable(idx) {
   if (b.empty || b.used) return false;
   if (b.spawning || b.revealT > 0) return false;
   if (b.iceHP > 0) return false;
-  if (sandBlocksBox(idx)) return false;   // under a sand cover
+  if (jamBlocksBox(idx)) return false;   // under a jam cover
   return b.revealed;
 }
 
@@ -343,7 +343,7 @@ function handleTap(px, py) {
       spawnBurst(b.x + L.bw / 2, b.y + L.bh / 2, COLORS[b.ci].fill, 18);
       spawnPhysMarbles(b);
       damageAdjacentIce(i);
-      sandOnPick(i);
+      jamOnPick(i);
       return;
     }
   }
@@ -519,7 +519,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
-  sandUpdate();
+  jamUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -551,13 +551,13 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
-    drawSandLayer();
+    drawJamLayer();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
     drawJumpers();
     drawSortArea();
-    drawSandFx();
+    drawJamFx();
     drawBackButton();
     drawParticles();
     drawDebugWalls();

@@ -1,11 +1,11 @@
 {
-  "name": "Sand Bucket",
-  "description": "A toy bucket with a shovel stands on a box, with 3 blocks of sand on the boxes around it (side or diagonal). Each one covers 1 box. Open a box right next to a sand block (up, down, left or right) and that sand flies into its own bucket. The bucket takes no damage until all of its sand is in; then it cleans itself away and frees its box. Every bucket has its own colour and shape, and its sand carries the same shape.",
-  "howToPlay": "Open boxes from the bottom. Match each sand block to its bucket by colour and shape (red star, blue heart, yellow shell, green diamond, purple moon); the dots on a bucket count the sand already collected. The showcase shows a T shape (red), all-diagonal sand (blue), a bottom corner square (yellow), a mixed group (green) and a purple group tangled with the blue one. Level Editor: the Sand tool places a bucket or sand block on a box for the chosen group.",
+  "name": "Jam Jar",
+  "description": "A jar of jam with a fruit sticker stands on a box, with 3 pieces of its fruit on the boxes around it (side or diagonal). Each one covers 1 box. Open a box right next to a fruit (up, down, left or right) and the fruit flies into its own jar, raising the jam. The jar takes no damage until all of its fruit is in; then it clears itself away and frees its box. Five jams: Orange, Strawberry, Green Apple, Blueberry and Raspberry, in deep shades that differ from the marbles.",
+  "howToPlay": "Open boxes from the bottom. Match each fruit to the jar with the same fruit sticker and jam colour; the dots under a jar count the fruit already in. The showcase shows a T shape (Strawberry), all-diagonal fruit (Blueberry), a bottom corner square (Orange), a mixed group (Green Apple) and Raspberry tangled with Blueberry. Level Editor: the Jam tool places a jar or a fruit on a box for the chosen flavour.",
   "author": "Anastasiia Baeva",
   "showcaseLevel": {
-    "name": "Sand Bucket",
-    "desc": "Collect each bucket's sand to clean it away.",
+    "name": "Jam Jar",
+    "desc": "Bring every fruit to its jar to clear it away.",
     "mrbPerBox": 9,
     "sortCap": 3,
     "lockButtons": 0,
@@ -18,205 +18,205 @@
       {
         "ci": 3,
         "type": "default",
-        "sand": {
-          "g": 3,
-          "part": "block"
-        }
-      },
-      null,
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
-          "g": 4,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "ci": 0,
-        "type": "default",
-        "sand": {
-          "g": 4,
-          "part": "block"
-        }
-      },
-      null,
-      {
-        "ci": 0,
-        "type": "default",
-        "sand": {
-          "g": 3,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
-          "g": 3,
-          "part": "bucket"
-        }
-      },
-      {
-        "wall": true
-      },
-      {
-        "ci": 0,
-        "type": "default",
-        "sand": {
-          "g": 4,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
-          "g": 4,
-          "part": "bucket"
-        }
-      },
-      {
-        "wall": true
-      },
-      null,
-      null,
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
-          "g": 3,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 3,
-        "type": "default",
-        "sand": {
-          "g": 1,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
-          "g": 1,
-          "part": "block"
-        }
-      },
-      {
-        "wall": true
-      },
-      {
-        "wall": true
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "wall": true
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default",
-        "sand": {
-          "g": 1,
-          "part": "bucket"
-        }
-      },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "wall": true
-      },
-      {
-        "wall": true
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default",
-        "sand": {
-          "g": 0,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "wall": true
-      },
-      {
-        "ci": 3,
-        "type": "default",
-        "sand": {
-          "g": 1,
-          "part": "block"
-        }
-      },
-      {
-        "ci": 1,
-        "type": "default",
-        "sand": {
+        "jam": {
           "g": 2,
-          "part": "block"
+          "part": "fruit"
+        }
+      },
+      null,
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
+          "g": 4,
+          "part": "fruit"
         }
       },
       {
         "ci": 3,
-        "type": "default",
-        "sand": {
-          "g": 2,
-          "part": "block"
-        }
+        "type": "default"
       },
       {
         "ci": 0,
         "type": "default",
-        "sand": {
-          "g": 0,
-          "part": "block"
+        "jam": {
+          "g": 4,
+          "part": "fruit"
+        }
+      },
+      null,
+      {
+        "ci": 0,
+        "type": "default",
+        "jam": {
+          "g": 2,
+          "part": "fruit"
         }
       },
       {
         "ci": 1,
         "type": "default",
-        "sand": {
-          "g": 0,
-          "part": "bucket"
+        "jam": {
+          "g": 2,
+          "part": "jar"
+        }
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 0,
+        "type": "default",
+        "jam": {
+          "g": 4,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
+          "g": 4,
+          "part": "jar"
+        }
+      },
+      {
+        "wall": true
+      },
+      null,
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
+          "g": 2,
+          "part": "fruit"
         }
       },
       {
         "ci": 3,
         "type": "default",
-        "sand": {
+        "jam": {
+          "g": 3,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
+          "g": 3,
+          "part": "fruit"
+        }
+      },
+      {
+        "wall": true
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "jam": {
+          "g": 3,
+          "part": "jar"
+        }
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "wall": true
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "jam": {
+          "g": 1,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "wall": true
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "jam": {
+          "g": 3,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
           "g": 0,
-          "part": "block"
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "jam": {
+          "g": 0,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 0,
+        "type": "default",
+        "jam": {
+          "g": 1,
+          "part": "fruit"
+        }
+      },
+      {
+        "ci": 1,
+        "type": "default",
+        "jam": {
+          "g": 1,
+          "part": "jar"
+        }
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "jam": {
+          "g": 1,
+          "part": "fruit"
         }
       },
       null,
@@ -227,17 +227,17 @@
       {
         "ci": 0,
         "type": "default",
-        "sand": {
-          "g": 2,
-          "part": "bucket"
+        "jam": {
+          "g": 0,
+          "part": "jar"
         }
       },
       {
         "ci": 1,
         "type": "default",
-        "sand": {
-          "g": 2,
-          "part": "block"
+        "jam": {
+          "g": 0,
+          "part": "fruit"
         }
       },
       {

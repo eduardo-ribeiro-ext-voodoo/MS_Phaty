@@ -17,9 +17,9 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
-  sandMode: false,      // Sand Bucket prototype: true when placing sand covers
-  sandGroup: 0,         // which bucket group (0-5)
-  sandPart: 'bucket',   // 'bucket' | 'block' | 'erase'
+  jamMode: false,      // Jam Jar prototype: true when placing jam covers
+  jamGroup: 0,         // which jar group (0-4)
+  jamPart: 'jar',      // 'jar' | 'fruit' | 'erase'
   visible: false
 };
 
@@ -37,9 +37,9 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
-  editor.sandMode = false;
-  editor.sandGroup = 0;
-  editor.sandPart = 'bucket';
+  editor.jamMode = false;
+  editor.jamGroup = 0;
+  editor.jamPart = 'jar';
 }
 
 function showEditor(fresh) {
@@ -101,7 +101,7 @@ function editorRenderGrid() {
       cell.style.background = 'rgba(180,165,145,0.25)';
       cell.style.borderColor = 'rgba(160,140,120,0.3)';
     }
-    if (v && v.sand && v.ci >= 0) editorSandCellStyle(cell, v);
+    if (v && v.jam && v.ci >= 0) editorJamCellStyle(cell, v);
     cell.setAttribute('data-idx', i);
     cell.addEventListener('click', editorCellClick);
     cell.addEventListener('contextmenu', editorCellErase);
@@ -112,8 +112,8 @@ function editorRenderGrid() {
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
 
-  if (editor.sandMode) {
-    editorSandClick(idx);
+  if (editor.jamMode) {
+    editorJamClick(idx);
     return;
   }
 
@@ -156,9 +156,9 @@ function editorCellClick(e) {
       if (existing && !existing.tunnel && !existing.wall && existing.ci === editor.activeColor && existing.type === editor.activeType) {
         editor.grid[idx] = null;
       } else {
-        var keepSand = existing && existing.sand && !existing.tunnel && !existing.wall ? existing.sand : null;
+        var keepJam = existing && existing.jam && !existing.tunnel && !existing.wall ? existing.jam : null;
         editor.grid[idx] = { ci: editor.activeColor, type: editor.activeType };
-        if (keepSand) editor.grid[idx].sand = keepSand;
+        if (keepJam) editor.grid[idx].jam = keepJam;
       }
       if (editor.selectedTunnel === idx) editor.selectedTunnel = -1;
     }
@@ -192,14 +192,14 @@ function editorRenderToolbar() {
     var id = BoxTypeOrder[t];
     var bt = BoxTypes[id];
     var tb = document.createElement('button');
-    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.sandMode && editor.activeType === id ? ' active' : '');
+    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.jamMode && editor.activeType === id ? ' active' : '');
     tb.textContent = bt.label;
     tb.setAttribute('data-type', id);
     tb.addEventListener('click', function () {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
-      editor.sandMode = false;
+      editor.jamMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -215,7 +215,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
-    editor.sandMode = false;
+    editor.jamMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -230,31 +230,31 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
-    editor.sandMode = false;
+    editor.jamMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
 
-  // Sand Bucket prototype: sand cover mode button
-  var sandBtn = document.createElement('button');
-  sandBtn.className = 'ed-type-btn' + (editor.sandMode ? ' active' : '');
-  sandBtn.textContent = '\uD83E\uDEA3 Sand';
-  sandBtn.style.borderColor = editor.sandMode ? 'rgba(201,161,96,0.8)' : '';
-  sandBtn.style.color = editor.sandMode ? '#A87C35' : '';
-  sandBtn.addEventListener('click', function () {
-    editor.sandMode = true;
+  // Jam Jar prototype: jam cover mode button
+  var jamBtn = document.createElement('button');
+  jamBtn.className = 'ed-type-btn' + (editor.jamMode ? ' active' : '');
+  jamBtn.textContent = '\uD83E\uDED9 Jam';
+  jamBtn.style.borderColor = editor.jamMode ? 'rgba(201,161,96,0.8)' : '';
+  jamBtn.style.color = editor.jamMode ? '#A87C35' : '';
+  jamBtn.addEventListener('click', function () {
+    editor.jamMode = true;
     editor.wallMode = false;
     editor.tunnelMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
-  typeRow.appendChild(sandBtn);
+  typeRow.appendChild(jamBtn);
 
   el.appendChild(typeRow);
 
-  if (editor.sandMode) {
-    editorRenderSandToolbar(el);
+  if (editor.jamMode) {
+    editorRenderJamToolbar(el);
   } else if (editor.tunnelMode) {
     // Direction selector row
     var dirRow = document.createElement('div');
@@ -560,9 +560,9 @@ function editorUpdateStats() {
       warn = 'Total blocker marbles (' + totalBlockers + ') must be a multiple of 3';
     }
   }
-  var sandInfo = editorSandStats();
-  html += sandInfo.html;
-  if (!warn && sandInfo.warn) warn = sandInfo.warn;
+  var jamInfo = editorJamStats();
+  html += jamInfo.html;
+  if (!warn && jamInfo.warn) warn = jamInfo.warn;
   if (warn) html += '<span class="ed-stat-warn">' + warn + '</span>';
   el.innerHTML = html;
 }
