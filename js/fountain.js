@@ -17,7 +17,8 @@
 //
 // Colour counts use the boxes still to open (on the board and in
 // tunnels). The rarest colour must have a box on the board to paint;
-// the uncovered box nearest the Fountain is preferred. A box of M
+// an uncovered box is preferred, then the row furthest from the conveyor
+// (the top of the grid), then the box nearest the Fountain. A box of M
 // marbles with sort cap C moves M/C customers (rounded the same way
 // the level builds them) from the rare colour to the popular one.
 //
@@ -154,13 +155,14 @@ function fountainPick(f) {
   }
   if (pop < 0 || rare < 0) return null;
 
-  // Rare box: uncovered first, then the one nearest the fountain.
+  // Rare box: uncovered first, then the row furthest from the conveyor
+  // (the top row), then the one nearest the fountain.
   var g = fountainGeom(f), best = -1, bestScore = 0;
   for (var j = 0; j < stock.length; j++) {
     var bj = stock[j];
     if (!fountainPaintable(bj, j) || bj.ci !== rare) continue;
     var dx = bj.x + L.bw / 2 - g.cx, dy = bj.y + L.bh / 2 - (g.y + g.h / 2);
-    var score = Math.sqrt(dx * dx + dy * dy) + (fountainCoversCell(j) ? 100000 : 0);
+    var score = Math.sqrt(dx * dx + dy * dy) + Math.floor(j / L.cols) * 1000 + (fountainCoversCell(j) ? 100000 : 0);
     if (best < 0 || score < bestScore) { best = j; bestScore = score; }
   }
   if (best < 0) return null;
@@ -425,12 +427,12 @@ function drawFountainBody(f) {
   var pad = 1 * S, x = g.x + pad, y = g.y + pad, w = g.w - pad * 2, h = g.h - pad * 2;
   ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 6 * S; ctx.shadowOffsetY = 3 * S;
   var bg = ctx.createLinearGradient(x, y, x, y + h);
-  bg.addColorStop(0, '#5BC2FF'); bg.addColorStop(1, '#1F78D6');
+  bg.addColorStop(0, '#A9ADB3'); bg.addColorStop(1, '#6E737A');
   ctx.fillStyle = bg; rRect(x, y, w, h, 10 * S); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   var inset = 5 * S;
   var ig = ctx.createLinearGradient(x, y, x, y + h);
-  ig.addColorStop(0, '#3AA6F2'); ig.addColorStop(1, '#2B8AE6');
+  ig.addColorStop(0, '#9A9EA5'); ig.addColorStop(1, '#80858C');
   ctx.fillStyle = ig; rRect(x + inset, y + inset, w - inset * 2, h - inset * 2, 7 * S); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5 * S;
   rRect(x + inset, y + inset, w - inset * 2, h - inset * 2, 7 * S); ctx.stroke();
@@ -446,7 +448,7 @@ function drawFountainBody(f) {
   }
 
   // Shadow under the fountain
-  ctx.fillStyle = 'rgba(0,40,90,0.3)';
+  ctx.fillStyle = 'rgba(30,32,36,0.3)';
   ctx.beginPath(); ctx.ellipse(g.cx, g.y + g.h * 0.86, g.w * 0.38, g.w * 0.07, 0, 0, Math.PI * 2); ctx.fill();
 
   // Tiers, bottom to top
@@ -468,29 +470,24 @@ function drawFountainBody(f) {
     }
   }
 
-  // Crown on top
-  var cw = g.w * 0.17, ch = g.h * 0.09, cyb = bottomY - g.h * 0.005;
-  ctx.fillStyle = gold.body;
-  ctx.beginPath();
-  ctx.moveTo(g.cx - cw / 2, cyb);
-  ctx.lineTo(g.cx - cw / 2, cyb - ch * 0.55);
-  ctx.lineTo(g.cx - cw / 4, cyb - ch * 0.3);
-  ctx.lineTo(g.cx, cyb - ch);
-  ctx.lineTo(g.cx + cw / 4, cyb - ch * 0.3);
-  ctx.lineTo(g.cx + cw / 2, cyb - ch * 0.55);
-  ctx.lineTo(g.cx + cw / 2, cyb);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = gold.dark; ctx.lineWidth = 1 * S; ctx.stroke();
+  // Marble floating on a thin water jet above the top tier
+  var jc = fountainTierColors(f, 2);
+  var cyb = bottomY - g.h * 0.005;
+  var mr = g.w * 0.075;
+  var bob = Math.sin(tick * 0.08 + f.c) * g.h * 0.012;
+  var my = cyb - g.h * 0.05 - mr + bob;
+  ctx.strokeStyle = jc.rim; ctx.lineWidth = 2.5 * S; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(g.cx, cyb); ctx.lineTo(g.cx, my + mr * 0.6); ctx.stroke();
+  fountainDrawMarble(f, g.cx, my, mr);
 
-  // Water jet from the crown once it flows
+  // Water spills off the marble once it flows
   if (f.state === 'pour' || f.state === 'rainbow' || (f.state === 'choose')) {
-    var jc = fountainTierColors(f, 2);
-    var jh = g.h * (f.state === 'pour' ? 0.22 : 0.1) * (0.85 + 0.15 * Math.sin(tick * 0.4));
+    var jh = g.h * (f.state === 'pour' ? 0.12 : 0.06) * (0.85 + 0.15 * Math.sin(tick * 0.4));
     ctx.strokeStyle = jc.rim; ctx.lineWidth = 3 * S; ctx.lineCap = 'round';
-    for (var j = -1; j <= 1; j++) {
+    for (var j = -1; j <= 1; j += 2) {
       ctx.beginPath();
-      ctx.moveTo(g.cx, cyb - ch);
-      ctx.quadraticCurveTo(g.cx + j * g.w * 0.08, cyb - ch - jh, g.cx + j * g.w * 0.16, cyb - ch * 0.2);
+      ctx.moveTo(g.cx + j * mr * 0.6, my - mr * 0.4);
+      ctx.quadraticCurveTo(g.cx + j * g.w * 0.14, my - mr - jh, g.cx + j * g.w * 0.2, cyb + g.h * 0.02);
       ctx.stroke();
     }
   }
@@ -508,6 +505,30 @@ function drawFountainBody(f) {
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1 * S; ctx.stroke();
     }
   }
+  ctx.restore();
+}
+
+// Floating marble: glassy water-blue while filling, rainbow when activated,
+// then the chosen colour.
+function fountainDrawMarble(f, x, y, r) {
+  var light, mid, dark;
+  if (f.state === 'rainbow' || (f.state === 'choose' && !f.pick)) {
+    var hue = (tick * 8) % 360;
+    light = 'hsl(' + hue + ',100%,85%)'; mid = 'hsl(' + hue + ',90%,60%)'; dark = 'hsl(' + ((hue + 60) % 360) + ',80%,40%)';
+  } else if (f.ci >= 0 && f.state !== 'fill') {
+    light = COLORS[f.ci].light; mid = COLORS[f.ci].fill; dark = COLORS[f.ci].dark;
+  } else {
+    light = '#E6F7FF'; mid = '#7FCBF5'; dark = '#3C8FCF';
+  }
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1.5 * S;
+  var gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+  gr.addColorStop(0, light); gr.addColorStop(0.55, mid); gr.addColorStop(1, dark);
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.28, r * 0.18, -0.6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 

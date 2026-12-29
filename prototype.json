@@ -1,7 +1,7 @@
 {
   "name": "Fountain",
   "description": "A Fountain is a 2x2 cover sitting on four boxes. Every box you open next to it feeds it: the first 3 fill its three tiers with water, the 4th makes it shine like a rainbow and pick the level's most popular colour. Then it overflows: one box of the rarest colour, and that box's customers, are painted into the popular colour, and the Fountain is gone, freeing the boxes under it. Up to 3 Fountains per level.",
-  "howToPlay": "Open boxes from the bottom. Each box you open beside a Fountain fills one tier (the dots under it count the picks); the 4th pick next to it sets it off. Watch which box and which customers it paints, then dig into the boxes it was covering. Boxes in the middle column feed both Fountains at once. Level Editor: the Fountain tool places a 2x2 Fountain with the clicked cell as its top-left corner (max 3); click it again to remove it.",
+  "howToPlay": "Open boxes from the bottom. Each box you open beside a Fountain fills one tier (the dots under it count the picks); the 4th pick next to it sets it off. Each Fountain paints a box of the rarest colour in the top row, the one furthest from the conveyor, plus its customers. Boxes in the middle column feed both Fountains at once. Level Editor: the Fountain tool places a 2x2 Fountain with the clicked cell as its top-left corner (max 3); click it again to remove it.",
   "author": "Anastasiia Baeva",
   "showcaseLevel": {
     "name": "Two Fountains",
@@ -11,11 +11,11 @@
     "lockButtons": 0,
     "fountains": [
       {
-        "r": 3,
+        "r": 4,
         "c": 1
       },
       {
-        "r": 3,
+        "r": 4,
         "c": 4
       }
     ],
@@ -42,19 +42,7 @@
       null,
       null,
       {
-        "ci": 2,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "ci": 0,
-        "type": "default"
-      },
-      {
-        "ci": 1,
+        "ci": 5,
         "type": "default"
       },
       {
@@ -62,7 +50,19 @@
         "type": "default"
       },
       {
+        "ci": 4,
+        "type": "default"
+      },
+      {
         "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "ci": 2,
         "type": "default"
       },
       {
@@ -70,43 +70,11 @@
         "type": "default"
       },
       {
-        "ci": 4,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 2,
-        "type": "default"
-      },
-      {
-        "ci": 3,
-        "type": "default"
-      },
-      {
-        "ci": 2,
-        "type": "default"
-      },
-      {
-        "ci": 4,
-        "type": "default"
-      },
-      {
-        "ci": 1,
-        "type": "default"
-      },
-      {
         "ci": 3,
         "type": "default"
       },
       {
         "ci": 1,
-        "type": "default"
-      },
-      {
-        "ci": 5,
         "type": "default"
       },
       {
@@ -118,11 +86,15 @@
         "type": "default"
       },
       {
+        "ci": 3,
+        "type": "default"
+      },
+      {
         "ci": 1,
         "type": "default"
       },
       {
-        "ci": 4,
+        "ci": 0,
         "type": "default"
       },
       {
@@ -134,7 +106,35 @@
         "type": "default"
       },
       {
+        "ci": 0,
+        "type": "default"
+      },
+      {
         "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 2,
         "type": "default"
       },
       {
@@ -150,7 +150,7 @@
         "type": "default"
       },
       {
-        "ci": 0,
+        "ci": 1,
         "type": "default"
       }
     ]
