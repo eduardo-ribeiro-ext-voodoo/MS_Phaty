@@ -171,6 +171,9 @@ function drawStock() {
       continue;
     }
 
+    // ── Vending machine cells: drawn as one machine by drawVendingMachines() ──
+    if (b.isVending) continue;
+
     // ── Wall ──
     if (b.isWall) {
       drawWallOnGrid(ctx, b.x, b.y, L.bw, L.bh, S, tick);

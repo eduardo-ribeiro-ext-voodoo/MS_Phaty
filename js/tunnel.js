@@ -151,6 +151,8 @@ function isTileAvailableForTunnel(idx) {
   // Must be an empty slot or a fully-used box (not a tunnel, not an active box, not a wall)
   if (s.isTunnel) return false;
   if (s.isWall) return false;  // walls block tunnel spawning
+  if (s.isVending) return false;  // vending machines block tunnel spawning
+  if (s.vendIncoming || s.vendOrder >= 0) return false;  // a vending machine is serving this cell
   return s.empty || s.used;
 }
 

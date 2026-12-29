@@ -1,0 +1,174 @@
+{
+  "name": "Vending Machine",
+  "description": "A Vending Machine covers a vertical block of cells (1x2 or 2x3) and holds boxes of different colors. The counter on top shows how many boxes are still inside. Each time you pick a box that touches the machine, the machine serves its next box into the cell that box just left. When it has served all its boxes, the machine disappears and frees its cells.",
+  "howToPlay": "Pick boxes next to a machine to make it serve new ones: watch the counter go down and the next box drop out. The small machine (1x2) holds 3 boxes, the big one (2x3) holds 5; both can be fed from all four sides once you dig to them. Level Editor: the Vending button places a machine (pick 1x2 or 2x3, click its top-left cell), then add its boxes in the panel below the grid.",
+  "author": "Anastasiia Baeva",
+  "showcaseLevel": {
+    "name": "Vending Machine",
+    "desc": "Pick boxes next to the machines to empty them.",
+    "mrbPerBox": 6,
+    "sortCap": 3,
+    "lockButtons": 0,
+    "grid": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "vending": true,
+        "w": 2,
+        "h": 3,
+        "contents": [
+          {
+            "ci": 1,
+            "type": "default"
+          },
+          {
+            "ci": 4,
+            "type": "default"
+          },
+          {
+            "ci": 0,
+            "type": "default"
+          },
+          {
+            "ci": 2,
+            "type": "default"
+          },
+          {
+            "ci": 3,
+            "type": "default"
+          }
+        ]
+      },
+      {
+        "vendingPart": 18
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "vending": true,
+        "w": 1,
+        "h": 2,
+        "contents": [
+          {
+            "ci": 2,
+            "type": "default"
+          },
+          {
+            "ci": 3,
+            "type": "default"
+          },
+          {
+            "ci": 0,
+            "type": "default"
+          }
+        ]
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      {
+        "vendingPart": 18
+      },
+      {
+        "vendingPart": 18
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "vendingPart": 22
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "vendingPart": 18
+      },
+      {
+        "vendingPart": 18
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null,
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 4,
+        "type": "default"
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 // editor.js — Level Editor (reads box types from registry)
 //             + Tunnel placement, orientation, contents editing
 //             + Wall placement
+//             + Vending machine placement (1x2 / 2x3) and contents
 // ============================================================
 
 var editor = {
@@ -17,6 +18,8 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
+  vendMode: false,      // true when placing vending machines
+  vendSize: 0,          // index into VEND_SIZES for new machines
   visible: false
 };
 
@@ -34,6 +37,46 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
+  editor.vendMode = false;
+  editor.vendSize = 0;
+}
+
+// ── Vending machine helpers ──
+function editorVendAnchorOf(idx) {
+  var v = editor.grid[idx];
+  if (!v) return -1;
+  if (v.vending) return idx;
+  if (v.vendingPart !== undefined) return v.vendingPart;
+  return -1;
+}
+
+function editorVendRemove(anchorIdx) {
+  var a = editor.grid[anchorIdx];
+  if (!a || !a.vending) return;
+  var cells = vendCoveredCells(anchorIdx, a.w, a.h, 7);
+  for (var i = 0; i < cells.length; i++) editor.grid[cells[i]] = null;
+  if (editor.selectedTunnel === anchorIdx) editor.selectedTunnel = -1;
+}
+
+function editorVendClick(idx) {
+  var hit = editorVendAnchorOf(idx);
+  if (editor.activeColor === -1) {
+    if (hit >= 0) editorVendRemove(hit);
+    else editor.grid[idx] = null;
+    return;
+  }
+  if (hit >= 0) { editor.selectedTunnel = hit; return; }
+  var size = VEND_SIZES[editor.vendSize];
+  if (!vendFitsAt(idx, size.w, size.h, 7, 7)) { editorShowToast('Machine does not fit here'); return; }
+  var cells = vendCoveredCells(idx, size.w, size.h, 7);
+  for (var i = 0; i < cells.length; i++) {
+    var other = editorVendAnchorOf(cells[i]);
+    if (other >= 0) editorVendRemove(other);
+    if (editor.selectedTunnel === cells[i]) editor.selectedTunnel = -1;
+  }
+  for (var j = 0; j < cells.length; j++) editor.grid[cells[j]] = { vendingPart: idx };
+  editor.grid[idx] = { vending: true, w: size.w, h: size.h, contents: [] };
+  editor.selectedTunnel = idx;
 }
 
 function showEditor(fresh) {
@@ -70,7 +113,19 @@ function editorRenderGrid() {
     var cell = document.createElement('div');
     cell.className = 'ed-cell';
     var v = editor.grid[i];
-    if (v && v.wall) {
+    var vAnchor = editorVendAnchorOf(i);
+    if (vAnchor >= 0 && editor.grid[vAnchor] && editor.grid[vAnchor].vending) {
+      // Vending machine cell
+      var vm = editor.grid[vAnchor];
+      var vSel = (editor.selectedTunnel === vAnchor);
+      cell.style.background = 'linear-gradient(135deg,#F27272,#C23E44)';
+      cell.style.borderColor = vSel ? '#FFD080' : '#8E2A30';
+      if (vSel) cell.style.boxShadow = '0 0 0 2px rgba(255,208,128,0.5)';
+      if (vAnchor === i) {
+        cell.innerHTML = '<span class="ed-cell-dot" style="color:#fff;font-size:10px">' + vm.w + 'x' + vm.h +
+          '</span><span class="ed-tunnel-badge">' + (vm.contents ? vm.contents.length : 0) + '</span>';
+      }
+    } else if (v && v.wall) {
       // Wall cell
       cell.style.background = 'linear-gradient(135deg,#9A8D7B,#6F6355)';
       cell.style.borderColor = '#8A7D6B';
@@ -104,6 +159,19 @@ function editorRenderGrid() {
 
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+
+  // Vending machines: place/select in vending mode; elsewhere a click selects
+  // the machine (eraser removes it) so painting never cuts a machine in half.
+  var vHit = editorVendAnchorOf(idx);
+  if (editor.vendMode || vHit >= 0) {
+    if (editor.vendMode) editorVendClick(idx);
+    else if (!editor.wallMode && !editor.tunnelMode && editor.activeColor === -1) editorVendRemove(vHit);
+    else editor.selectedTunnel = vHit;
+    editorRenderGrid();
+    editorUpdateStats();
+    editorRenderTunnelPanel();
+    return;
+  }
 
   if (editor.wallMode) {
     // Wall placement mode
@@ -157,6 +225,8 @@ function editorCellClick(e) {
 function editorCellErase(e) {
   e.preventDefault();
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+  var vHit = editorVendAnchorOf(idx);
+  if (vHit >= 0) editorVendRemove(vHit);
   editor.grid[idx] = null;
   if (editor.selectedTunnel === idx) editor.selectedTunnel = -1;
   editorRenderGrid();
@@ -178,13 +248,14 @@ function editorRenderToolbar() {
     var id = BoxTypeOrder[t];
     var bt = BoxTypes[id];
     var tb = document.createElement('button');
-    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && editor.activeType === id ? ' active' : '');
+    tb.className = 'ed-type-btn' + (!editor.tunnelMode && !editor.wallMode && !editor.vendMode && editor.activeType === id ? ' active' : '');
     tb.textContent = bt.label;
     tb.setAttribute('data-type', id);
     tb.addEventListener('click', function () {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
+      editor.vendMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -200,6 +271,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
+    editor.vendMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -214,14 +286,63 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
+    editor.vendMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
 
+  // Vending machine mode button
+  var vendBtn = document.createElement('button');
+  vendBtn.className = 'ed-type-btn' + (editor.vendMode ? ' active' : '');
+  vendBtn.textContent = '\uD83C\uDFE7 Vending';
+  vendBtn.style.borderColor = editor.vendMode ? 'rgba(232,90,90,0.6)' : '';
+  vendBtn.style.color = editor.vendMode ? '#C23E44' : '';
+  vendBtn.addEventListener('click', function () {
+    editor.vendMode = true;
+    editor.tunnelMode = false;
+    editor.wallMode = false;
+    if (editor.activeColor === -1) editor.activeColor = 0;
+    editorRenderToolbar();
+    editorRenderTunnelPanel();
+  });
+  typeRow.appendChild(vendBtn);
+
   el.appendChild(typeRow);
 
-  if (editor.tunnelMode) {
+  if (editor.vendMode) {
+    // Size selector row: eraser + 1x2 + 2x3
+    var sizeRow = document.createElement('div');
+    sizeRow.className = 'ed-color-row';
+    var vEraser = document.createElement('button');
+    vEraser.className = 'ed-tool' + (editor.activeColor === -1 ? ' active' : '');
+    vEraser.style.background = 'rgba(180,165,145,0.5)';
+    vEraser.innerHTML = '\u2716';
+    vEraser.title = 'Eraser';
+    vEraser.addEventListener('click', function () { editor.activeColor = -1; editorRenderToolbar(); });
+    sizeRow.appendChild(vEraser);
+    for (var vs = 0; vs < VEND_SIZES.length; vs++) {
+      var sb = document.createElement('button');
+      sb.className = 'ed-tool' + (editor.vendSize === vs && editor.activeColor !== -1 ? ' active' : '');
+      sb.style.background = 'linear-gradient(135deg,#F27272,#C23E44)';
+      sb.style.color = '#fff';
+      sb.style.fontSize = '11px';
+      sb.innerHTML = VEND_SIZES[vs].w + 'x' + VEND_SIZES[vs].h;
+      sb.title = VEND_SIZES[vs].w + ' wide, ' + VEND_SIZES[vs].h + ' tall';
+      sb.setAttribute('data-size', vs);
+      sb.addEventListener('click', function () {
+        editor.vendSize = parseInt(this.getAttribute('data-size'));
+        editor.activeColor = 0;
+        editorRenderToolbar();
+      });
+      sizeRow.appendChild(sb);
+    }
+    var vHint = document.createElement('span');
+    vHint.style.cssText = 'font-size:11px;color:#9C8A70;margin-left:6px';
+    vHint.textContent = 'Click the top-left cell';
+    sizeRow.appendChild(vHint);
+    el.appendChild(sizeRow);
+  } else if (editor.tunnelMode) {
     // Direction selector row
     var dirRow = document.createElement('div');
     dirRow.className = 'ed-color-row';
@@ -293,7 +414,8 @@ function editorRenderTunnelPanel() {
   var container = document.getElementById('ed-tunnel-panel');
   if (!container) return;
 
-  if (editor.selectedTunnel < 0 || !editor.grid[editor.selectedTunnel] || !editor.grid[editor.selectedTunnel].tunnel) {
+  var selCell = editor.selectedTunnel >= 0 ? editor.grid[editor.selectedTunnel] : null;
+  if (!selCell || !(selCell.tunnel || selCell.vending)) {
     container.style.display = 'none';
     return;
   }
@@ -301,7 +423,12 @@ function editorRenderTunnelPanel() {
   container.style.display = 'block';
   var tunnel = editor.grid[editor.selectedTunnel];
   var html = '';
+  var isVend = !!tunnel.vending;
 
+  if (isVend) {
+    html += '<div class="ed-section-title"><span class="icon">\uD83C\uDFE7</span> Vending Machine ' + tunnel.w + 'x' + tunnel.h +
+      ' — serves its next box each time a box next to it is picked</div>';
+  } else {
   // Direction selector
   html += '<div class="ed-section-title"><span class="icon">\uD83D\uDD73</span> Tunnel #' + (editor.selectedTunnel + 1) + ' — Direction</div>';
   html += '<div class="ed-tunnel-dir-row">';
@@ -333,6 +460,7 @@ function editorRenderTunnelPanel() {
       html += '<div class="ed-stat-warn" style="margin:4px 0">Exit tile is another tunnel</div>';
     }
   }
+  }
 
   // Contents list
   html += '<div class="ed-section-title" style="margin-top:8px"><span class="icon">\uD83D\uDCE6</span> Stored Boxes (' + tunnel.contents.length + ')</div>';
@@ -352,7 +480,7 @@ function editorRenderTunnelPanel() {
   html += '</div>';
 
   // Add box controls
-  html += '<div class="ed-section-title" style="margin-top:8px"><span class="icon">&#10133;</span> Add Box to Tunnel</div>';
+  html += '<div class="ed-section-title" style="margin-top:8px"><span class="icon">&#10133;</span> Add Box to ' + (isVend ? 'Machine' : 'Tunnel') + '</div>';
   html += '<div class="ed-tunnel-add-row">';
   html += '<select id="ed-tunnel-add-type" class="ed-tunnel-select">';
   for (var t = 0; t < BoxTypeOrder.length; t++) {
@@ -453,9 +581,27 @@ function editorUpdateStats() {
   var total = 0, typeCounts = {}, totalBlockers = 0;
   var tunnelCount = 0, tunnelBoxCount = 0;
   var wallCount = 0;
+  var vendCount = 0, vendBoxCount = 0;
   for (var i = 0; i < 49; i++) {
     var v = editor.grid[i];
     if (!v) continue;
+    if (v.vendingPart !== undefined) continue;
+    if (v.vending) {
+      vendCount++;
+      var vcont = v.contents || [];
+      vendBoxCount += vcont.length;
+      for (var vc = 0; vc < vcont.length; vc++) {
+        var vItem = vcont[vc];
+        counts[vItem.ci]++;
+        if (vItem.type === 'blocker') {
+          regularMrb[vItem.ci] += Math.max(0, editor.mrbPerBox - BLOCKER_PER_BOX);
+          totalBlockers += BLOCKER_PER_BOX;
+        } else {
+          regularMrb[vItem.ci] += editor.mrbPerBox;
+        }
+      }
+      continue;
+    }
     if (v.wall) {
       wallCount++;
       continue;
@@ -503,6 +649,9 @@ function editorUpdateStats() {
   if (tunnelCount > 0) {
     html += '<span class="ed-stat-chip" style="background:#3D3548;border:1px solid #6A6070">' + tunnelCount + ' tunnel' + (tunnelCount > 1 ? 's' : '') + ' (' + tunnelBoxCount + ' stored)</span>';
   }
+  if (vendCount > 0) {
+    html += '<span class="ed-stat-chip" style="background:#C23E44">' + vendCount + ' vending (' + vendBoxCount + ' inside)</span>';
+  }
   if (totalBlockers > 0) {
     html += '<span class="ed-stat-chip" style="background:' + COLORS[BLOCKER_CI].fill + '">' + totalBlockers + ' blocker mrb</span>';
   }
@@ -510,7 +659,7 @@ function editorUpdateStats() {
     if (counts[c] > 0) html += '<span class="ed-stat-chip" style="background:' + COLORS[c].fill + '">' + counts[c] + '</span>';
   }
   var warn = '';
-  var totalAll = total + tunnelBoxCount;
+  var totalAll = total + tunnelBoxCount + vendBoxCount;
   if (totalAll === 0) {
     warn = 'Place some boxes to create a level';
   } else {
