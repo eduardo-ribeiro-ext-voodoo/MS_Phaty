@@ -19,7 +19,7 @@ var editor = {
   wallMode: false,      // true when placing walls
   jamMode: false,      // Jam Jar prototype: true when placing jam covers
   jamGroup: 0,         // which jar group (0-4)
-  jamPart: 'jar',      // 'jar' | 'fruit' | 'erase'
+  jamPart: 'jar',      // 'jar' | 'tile' | 'erase'
   visible: false
 };
 

@@ -1,11 +1,11 @@
 {
   "name": "Jam Jar",
-  "description": "A jar of jam with a fruit sticker stands on a box, with 3 pieces of its fruit on the boxes around it (side or diagonal). Each one covers 1 box. Open a box right next to a fruit (up, down, left or right) and the fruit flies into its own jar, raising the jam. The jar takes no damage until all of its fruit is in; then it clears itself away and frees its box. Five jams: Orange, Strawberry, Green Apple, Blueberry and Raspberry, in deep shades that differ from the marbles.",
-  "howToPlay": "Open boxes from the bottom. Match each fruit to the jar with the same fruit sticker and jam colour; the dots under a jar count the fruit already in. The showcase shows a T shape (Strawberry), all-diagonal fruit (Blueberry), a bottom corner square (Orange), a mixed group (Green Apple) and Raspberry tangled with Blueberry. Level Editor: the Jam tool places a jar or a fruit on a box for the chosen flavour.",
+  "description": "A jar of jam with a fruit sticker stands on a tile of its own jam, with 3 more jam tiles on the boxes around it (side or diagonal). Each one covers 1 box. Open a box right next to a jam tile (up, down, left or right) and its jam flies into the jar, raising the jam level. The jar takes no damage until all of its jam is in; then it clears itself away and frees its box. Five jams: Orange, Strawberry, Green Apple, Blueberry and Raspberry, in deep shades that differ from the marbles. Touching tiles of one jam melt into one area.",
+  "howToPlay": "Open boxes from the bottom. Each jam shade belongs to the jar with the same jam inside (its sticker shows the fruit); the dots under a jar count the jam already in. The showcase shows a T shape (Strawberry), all-diagonal tiles (Blueberry), a bottom corner square (Orange), a mixed group (Green Apple) and Raspberry tangled with Blueberry. Level Editor: the Jam tool places a jar or a jam tile on a box for the chosen flavour.",
   "author": "Anastasiia Baeva",
   "showcaseLevel": {
     "name": "Jam Jar",
-    "desc": "Bring every fruit to its jar to clear it away.",
+    "desc": "Bring all the jam to its jar to clear it away.",
     "mrbPerBox": 9,
     "sortCap": 3,
     "lockButtons": 0,
@@ -20,7 +20,7 @@
         "type": "default",
         "jam": {
           "g": 2,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       null,
@@ -29,7 +29,7 @@
         "type": "default",
         "jam": {
           "g": 4,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -41,7 +41,7 @@
         "type": "default",
         "jam": {
           "g": 4,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       null,
@@ -50,7 +50,7 @@
         "type": "default",
         "jam": {
           "g": 2,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -69,7 +69,7 @@
         "type": "default",
         "jam": {
           "g": 4,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -94,7 +94,7 @@
         "type": "default",
         "jam": {
           "g": 2,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -102,7 +102,7 @@
         "type": "default",
         "jam": {
           "g": 3,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -114,7 +114,7 @@
         "type": "default",
         "jam": {
           "g": 3,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -161,7 +161,7 @@
         "type": "default",
         "jam": {
           "g": 1,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -176,7 +176,7 @@
         "type": "default",
         "jam": {
           "g": 3,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -184,7 +184,7 @@
         "type": "default",
         "jam": {
           "g": 0,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -192,7 +192,7 @@
         "type": "default",
         "jam": {
           "g": 0,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -200,7 +200,7 @@
         "type": "default",
         "jam": {
           "g": 1,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {
@@ -216,7 +216,7 @@
         "type": "default",
         "jam": {
           "g": 1,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       null,
@@ -237,7 +237,7 @@
         "type": "default",
         "jam": {
           "g": 0,
-          "part": "fruit"
+          "part": "tile"
         }
       },
       {

@@ -1,24 +1,25 @@
 // ============================================================
-// jam.js — Jam Jar & Fruit (prototype)
+// jam.js — Jam Jar & Jam Tiles (prototype)
 //
 // Two kinds of cover, each sitting on top of one box:
 //   • Jam Jar — a glass jar of jam with a cloth lid and a fruit
-//     sticker. It takes no damage while any of its fruit is still on
-//     the board.
-//   • Fruit — fresh fruit of the jar's kind. One adjacent pick (a box
-//     opened right next to it, up/down/left/right) collects it: the
-//     fruit flies into its own jar and the jam level rises.
-// When a jar has received all of its fruit it clears itself away on
-// its own, uncovering the box underneath.
+//     sticker, standing on a tile of its own jam. It takes no damage
+//     while any of its jam tiles is still on the board.
+//   • Jam Tile — a tile of jam in the jar's shade. One adjacent pick
+//     (a box opened right next to it, up/down/left/right) collects it:
+//     a drop of jam flies into its own jar and the jam level rises.
+// When a jar has received all of its jam it clears itself away on its
+// own, uncovering the box underneath.
 //
-// A jar and its fruit form a group. Five groups: Orange, Strawberry,
-// Green Apple, Blueberry, Raspberry. Jam shades are deep preserve
-// tones, kept apart from the bright marble colours. Every cover of a
-// group has a rim in its jam colour; dots under a jar count the fruit
-// already collected.
+// A jar and its tiles form a group. Five flavours: Orange, Strawberry,
+// Green Apple, Blueberry, Raspberry, in deep jam shades kept apart from
+// the bright marble colours. All jam shares one texture; only the shade
+// differs. Touching tiles of one flavour (and the jar's own tile) melt
+// into one seamless area. The fruit appears only on the jar's sticker.
+// Dots under a jar count the jam already collected.
 //
-// Level data: a box cell carries  jam: { g: 0-4, part: 'jar'|'fruit' }
-// Fruit belongs next to its jar (side or diagonal).
+// Level data: a box cell carries  jam: { g: 0-4, part: 'jar'|'tile' }
+// Jam tiles belong next to their jar (side or diagonal).
 // ============================================================
 
 var JAM_GROUPS = [
@@ -29,9 +30,9 @@ var JAM_GROUPS = [
   { name: 'Raspberry',   fruit: 'raspberry',  color: '#961A52', light: '#D3588D', dark: '#580A2D' }
 ];
 
-var JAM_FLY_FRAMES = 30;      // fruit flight to its jar, 0.5 s
+var JAM_FLY_FRAMES = 30;      // jam drop flight to its jar, 0.5 s
 var JAM_CLEAN_FRAMES = 40;    // jar clearing away, ~0.65 s
-var JAM_NOPE_FRAMES = 24;     // jar wiggle when picked next to before its fruit is in
+var JAM_NOPE_FRAMES = 24;     // jar wiggle when picked next to before its jam is in
 var JAM_START_LEVEL = 0.42;   // jam level in an empty jar (0..1 of the jar)
 
 var jamCovers = [];    // { idx, g, part, state:'on'|'gone', fill, total, cleanT, nopeT, popT, shown }
@@ -67,17 +68,17 @@ function jamInit(lvl) {
     var cell = lvl.grid[i];
     var b = stock[i];
     if (!cell || !cell.jam || !b || b.empty || b.isWall || b.isTunnel) continue;
-    jamCovers.push({ idx: i, g: cell.jam.g || 0, part: cell.jam.part === 'jar' ? 'jar' : 'fruit',
+    jamCovers.push({ idx: i, g: cell.jam.g || 0, part: cell.jam.part === 'jar' ? 'jar' : 'tile',
       state: 'on', fill: 0, total: 0, cleanT: 0, nopeT: 0, popT: 0, shown: 0 });
   }
-  // Each jar waits for every fruit of its group.
+  // Each jar waits for every jam tile of its group.
   for (var k = 0; k < jamCovers.length; k++) {
     var c = jamCovers[k];
-    if (c.part !== 'fruit') continue;
+    if (c.part !== 'tile') continue;
     var jar = jamJarOf(c.g);
     if (jar) jar.total++;
   }
-  // A jar with no fruit at all is clear from the start; fruit with no jar just vanishes when picked.
+  // A jar with no tiles at all is clear from the start; a tile with no jar just vanishes when picked.
   for (var m = 0; m < jamCovers.length; m++) {
     if (jamCovers[m].part === 'jar' && jamCovers[m].total === 0) jamCovers[m].state = 'gone';
   }
@@ -94,12 +95,12 @@ function jamOnPick(idx) {
   for (var n = 0; n < nbrs.length; n++) {
     var cov = jamCoverAt(nbrs[n]);
     if (!cov) continue;
-    if (cov.part === 'fruit') jamCollectFruit(cov);
+    if (cov.part === 'tile') jamCollectTile(cov);
     else if (cov.fill < cov.total) { cov.nopeT = 1; stock[cov.idx].shakeT = 0.35; }
   }
 }
 
-function jamCollectFruit(cov) {
+function jamCollectTile(cov) {
   cov.state = 'gone';
   var b = stock[cov.idx];
   var cx = b.x + L.bw / 2, cy = b.y + L.bh / 2;
@@ -274,38 +275,92 @@ function jamDrawFruit(c, kind, cx, cy, r) {
   c.restore();
 }
 
-// ── Wooden board under every cover, with a rim in the jam colour ──
-function jamDrawTile(c, x, y, w, h, grp) {
-  var rad = w * 0.12;
-  var g = c.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, '#F6E6C8'); g.addColorStop(1, '#DDC39A');
-  c.fillStyle = g;
-  jamRoundRect(c, x, y, w, h, rad); c.fill();
-  c.save();
-  jamRoundRect(c, x, y, w, h, rad); c.clip();
-  c.strokeStyle = 'rgba(160,120,70,0.18)'; c.lineWidth = Math.max(1, w * 0.02);
-  for (var i = 1; i < 4; i++) {
-    c.beginPath(); c.moveTo(x, y + h * i / 4 + Math.sin(i) * h * 0.03);
-    c.bezierCurveTo(x + w * 0.3, y + h * i / 4 - h * 0.04, x + w * 0.7, y + h * i / 4 + h * 0.04, x + w, y + h * i / 4); c.stroke();
-  }
-  c.restore();
-  var rw = Math.max(2, w * 0.065);
-  c.strokeStyle = grp.color; c.lineWidth = rw;
-  jamRoundRect(c, x + rw / 2, y + rw / 2, w - rw, h - rw, rad); c.stroke();
+// ── Jam tiles ──
+// Every cover stands on a tile of jam in its group's shade. Tiles of the
+// same group that touch (side or corner) melt into one seamless area.
+function jamTilePath(c, x, y, w, h, r) {   // rounded rect added to the current path
+  r = Math.min(r, w / 2, h / 2);
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y); c.closePath();
 }
 
-function jamDrawFruitCover(c, cx, cy, w, h, g) {
+// Jelly texture inside one cell (the caller has clipped to the jam area).
+function jamTileTexture(c, x, y, w, h, grp, seed) {
+  // soft light pool top-left, darker settle bottom-right
+  var hl = c.createRadialGradient(x + w * 0.32, y + h * 0.28, 0, x + w * 0.32, y + h * 0.28, w * 0.75);
+  hl.addColorStop(0, 'rgba(255,255,255,0.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = hl; c.fillRect(x - w * 0.2, y - h * 0.2, w * 1.4, h * 1.4);
+  var sh = c.createRadialGradient(x + w * 0.8, y + h * 0.85, 0, x + w * 0.8, y + h * 0.85, w * 0.7);
+  sh.addColorStop(0, 'rgba(0,0,0,0.18)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = sh; c.fillRect(x - w * 0.2, y - h * 0.2, w * 1.4, h * 1.4);
+  // soft jelly shine
+  c.save();
+  c.translate(x + w * 0.33, y + h * 0.27); c.rotate(-0.6);
+  var gl = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.22);
+  gl.addColorStop(0, 'rgba(255,255,255,0.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = gl; c.scale(1, 0.45);
+  c.beginPath(); c.arc(0, 0, w * 0.22, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,0.75)';
+  c.beginPath(); c.ellipse(x + w * 0.27, y + h * 0.24, w * 0.05, w * 0.025, -0.6, 0, Math.PI * 2); c.fill();
+  // a few small bubbles, same pattern for every flavour
+  var s = seed * 7 + 3;
+  for (var i = 0; i < 3; i++) {
+    s = (s * 37 + 11) % 97;
+    var px = x + w * (0.25 + (s % 55) / 100), py = y + h * (0.4 + ((s * 3) % 45) / 100);
+    c.fillStyle = grp.light; c.globalAlpha = 0.45;
+    c.beginPath(); c.arc(px, py, w * (0.018 + (i % 2) * 0.012), 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+  }
+}
+
+// One jam tile on its own (Level Editor buttons and cells).
+function jamDrawTileSolo(c, cx, cy, w, h, g) {
   var grp = jamGroup(g);
-  jamDrawTile(c, cx - w / 2, cy - h / 2, w, h, grp);
-  // a second, smaller fruit behind for a little pile
-  jamDrawFruit(c, grp.fruit, cx + w * 0.2, cy - h * 0.14, w * 0.16);
-  jamDrawFruit(c, grp.fruit, cx - w * 0.04, cy + h * 0.06, w * 0.27);
+  var x = cx - w / 2, y = cy - h / 2, r = w * 0.14;
+  c.save();
+  c.beginPath(); jamTilePath(c, x, y, w, h, r);
+  c.fillStyle = grp.color; c.fill();
+  c.clip();
+  jamTileTexture(c, x, y, w, h, grp, 1);
+  c.restore();
+}
+
+function jamBlob(c, x, y, r) { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); c.closePath(); }
+
+// All jam tiles of one group as one seamless area (game board).
+function jamDrawGroupArea(g, covers) {
+  var grp = jamGroup(g);
+  var r = L.bw * 0.14, gap = L.bg;
+  var onAt = {};
+  for (var i = 0; i < covers.length; i++) onAt[covers[i].idx] = true;
+  ctx.save();
+  ctx.beginPath();
+  for (var k = 0; k < covers.length; k++) {
+    var idx = covers[k].idx, b = stock[idx];
+    var row = Math.floor(idx / L.cols), col = idx % L.cols;
+    jamTilePath(ctx, b.x, b.y, L.bw, L.bh, r);
+    if (col < L.cols - 1 && onAt[idx + 1]) ctx.rect(b.x + L.bw - r, b.y, gap + r * 2, L.bh);
+    if (row < L.rows - 1 && onAt[idx + L.cols]) ctx.rect(b.x, b.y + L.bh - r, L.bw, gap + r * 2);
+    if (row < L.rows - 1 && col < L.cols - 1 && onAt[idx + L.cols + 1]) jamBlob(ctx, b.x + L.bw + gap / 2, b.y + L.bh + gap / 2, r * 1.15);
+    if (row < L.rows - 1 && col > 0 && onAt[idx + L.cols - 1]) jamBlob(ctx, b.x - gap / 2, b.y + L.bh + gap / 2, r * 1.15);
+  }
+  ctx.fillStyle = grp.color;
+  ctx.fill('nonzero');
+  ctx.clip('nonzero');
+  for (var t = 0; t < covers.length; t++) {
+    var bb = stock[covers[t].idx];
+    jamTileTexture(ctx, bb.x, bb.y, L.bw, L.bh, grp, covers[t].idx);
+  }
+  ctx.restore();
 }
 
 function jamDrawJar(c, cx, cy, w, h, g, level, fill, total) {
   var grp = jamGroup(g);
   var x = cx - w / 2, y = cy - h / 2;
-  jamDrawTile(c, x, y, w, h, grp);
 
   var jw = w * 0.7, jh = h * 0.56;
   var jx = cx - jw / 2, jy = cy - h * 0.26;
@@ -367,8 +422,8 @@ function jamDrawJar(c, cx, cy, w, h, g, level, fill, total) {
     var startX = cx - (total - 1) * gap / 2;
     for (var i = 0; i < total; i++) {
       c.beginPath(); c.arc(startX + i * gap, py, pr, 0, Math.PI * 2);
-      c.fillStyle = i < fill ? grp.color : 'rgba(255,255,255,0.9)'; c.fill();
-      c.strokeStyle = grp.dark; c.lineWidth = Math.max(0.8, pr * 0.3); c.stroke();
+      c.fillStyle = i < fill ? '#FFFFFF' : 'rgba(0,0,0,0.28)'; c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = Math.max(0.8, pr * 0.3); c.stroke();
     }
   }
 }
@@ -376,36 +431,37 @@ function jamDrawJar(c, cx, cy, w, h, g, level, fill, total) {
 // ── Drawing layers ──
 // Covers: called from frame() right after drawStock().
 function drawJamLayer() {
+  // 1. jam areas, one per group
+  var byGroup = {};
   for (var i = 0; i < jamCovers.length; i++) {
-    var cv = jamCovers[i];
-    if (cv.state !== 'on') continue;
+    var cv0 = jamCovers[i];
+    if (cv0.state !== 'on') continue;
+    (byGroup[cv0.g] = byGroup[cv0.g] || []).push(cv0);
+  }
+  for (var g in byGroup) jamDrawGroupArea(parseInt(g, 10), byGroup[g]);
+  // 2. jars on top
+  for (var j = 0; j < jamCovers.length; j++) {
+    var cv = jamCovers[j];
+    if (cv.state !== 'on' || cv.part !== 'jar') continue;
     var b = stock[cv.idx];
-    var ox = 0;
-    if (b.shakeT > 0) ox = Math.sin(b.shakeT * 28) * 5 * S * b.shakeT;
-    ctx.save();
-    ctx.translate(b.x + L.bw / 2 + ox, b.y + L.bh / 2);
-    if (cv.part === 'jar') {
-      var sc = 1 + cv.popT * 0.1;
-      var rot = cv.nopeT > 0 ? Math.sin(cv.nopeT * 30) * 0.06 * cv.nopeT : 0;
-      var alpha = 1, lift = 0;
-      if (cv.cleanT > 0) {
-        var t = 1 - cv.cleanT;
-        sc *= 1 + Math.sin(t * Math.PI) * 0.18;
-        if (t > 0.55) { alpha = 1 - (t - 0.55) / 0.45; lift = -(t - 0.55) * L.bh * 0.8; }
-      }
-      ctx.globalAlpha = alpha;
-      ctx.translate(0, lift);
-      ctx.rotate(rot); ctx.scale(sc, sc);
-      ctx.shadowColor = 'rgba(80,50,20,0.25)'; ctx.shadowBlur = 4 * S; ctx.shadowOffsetY = 2 * S;
-      jamDrawJar(ctx, 0, 0, L.bw, L.bh, cv.g, cv.shown, cv.fill, cv.total);
-    } else {
-      jamDrawFruitCover(ctx, 0, 0, L.bw, L.bh, cv.g);
+    var sc = 1 + cv.popT * 0.1;
+    var rot = cv.nopeT > 0 ? Math.sin(cv.nopeT * 30) * 0.06 * cv.nopeT : 0;
+    var alpha = 1, lift = 0;
+    if (cv.cleanT > 0) {
+      var t = 1 - cv.cleanT;
+      sc *= 1 + Math.sin(t * Math.PI) * 0.18;
+      if (t > 0.55) { alpha = 1 - (t - 0.55) / 0.45; lift = -(t - 0.55) * L.bh * 0.8; }
     }
+    ctx.save();
+    ctx.translate(b.x + L.bw / 2, b.y + L.bh / 2 + lift);
+    ctx.globalAlpha = alpha;
+    ctx.rotate(rot); ctx.scale(sc, sc);
+    jamDrawJar(ctx, 0, 0, L.bw, L.bh, cv.g, cv.shown, cv.fill, cv.total);
     ctx.restore();
   }
 }
 
-// Flying fruit: called from frame() late, so it passes over everything.
+// Flying jam: called from frame() late, so it passes over everything.
 function drawJamFx() {
   for (var i = 0; i < jamFlying.length; i++) {
     var f = jamFlying[i];
@@ -413,9 +469,17 @@ function drawJamFx() {
     var x = f.fx + (f.tx - f.fx) * e;
     var y = f.fy + (f.ty - f.fy) * e - Math.sin(t * Math.PI) * L.bh * 1.1;
     var grp = jamGroup(f.g);
+    var rr = L.bw * (0.22 - t * 0.08);
     ctx.save();
-    ctx.translate(x, y); ctx.rotate(t * Math.PI * 2);
-    jamDrawFruit(ctx, grp.fruit, 0, 0, L.bw * (0.26 - t * 0.1));
+    ctx.translate(x, y);
+    ctx.fillStyle = grp.color;
+    ctx.beginPath(); ctx.moveTo(0, -rr * 1.35);
+    ctx.bezierCurveTo(rr * 0.6, -rr * 0.6, rr, -rr * 0.1, rr, rr * 0.25);
+    ctx.arc(0, rr * 0.25, rr, 0, Math.PI, false);
+    ctx.bezierCurveTo(-rr, -rr * 0.1, -rr * 0.6, -rr * 0.6, 0, -rr * 1.35);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.ellipse(-rr * 0.35, rr * 0.05, rr * 0.18, rr * 0.3, 0.3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 }
@@ -442,13 +506,13 @@ function editorJamCellStyle(cell, v) {
   cell.style.borderColor = 'transparent';
   cell.style.position = 'relative';
   cell.style.padding = '0';
-  cell.title = grp.name + (v.jam.part === 'jar' ? ' jar' : ' fruit') + ' over a ' + CLR_NAMES[v.ci] + ' box';
+  cell.title = grp.name + (v.jam.part === 'jar' ? ' jar' : ' jam tile') + ' over a ' + CLR_NAMES[v.ci] + ' box';
   cell.innerHTML = '';
   var size = cell.getBoundingClientRect().width || 40;
   size = Math.max(28, Math.min(size, 64));
   var mini = jamMiniCanvas(size, function (c, s) {
+    jamDrawTileSolo(c, s / 2, s / 2, s, s, v.jam.g || 0);
     if (v.jam.part === 'jar') jamDrawJar(c, s / 2, s / 2, s, s, v.jam.g || 0, 0, 0, 0);
-    else jamDrawFruitCover(c, s / 2, s / 2, s, s, v.jam.g || 0);
   });
   mini.style.position = 'absolute'; mini.style.left = '50%'; mini.style.top = '50%';
   mini.style.transform = 'translate(-50%,-50%)';
@@ -463,7 +527,7 @@ function editorJamClick(idx) {
   if (editor.jamPart === 'erase') {
     if (v && v.jam) { delete v.jam; }
   } else if (v && (v.tunnel || v.wall)) {
-    editorShowToast('Jars and fruit go on boxes');
+    editorShowToast('Jars and jam go on boxes');
     return;
   } else {
     if (!v || !(v.ci >= 0)) {
@@ -491,7 +555,7 @@ function editorRenderJamToolbar(el) {
   var row = document.createElement('div');
   row.className = 'ed-color-row';
   var grp = jamGroup(editor.jamGroup);
-  var parts = [['jar', 'Jar'], ['fruit', 'Fruit'], ['erase', 'Remove cover']];
+  var parts = [['jar', 'Jar'], ['tile', 'Jam tile'], ['erase', 'Remove cover']];
   for (var p = 0; p < parts.length; p++) {
     var pb = document.createElement('button');
     pb.className = 'ed-tool' + (editor.jamPart === parts[p][0] ? ' active' : '');
@@ -506,8 +570,8 @@ function editorRenderJamToolbar(el) {
       pb.style.padding = '0';
       (function (part) {
         pb.appendChild(jamMiniCanvas(30, function (c, s) {
+          jamDrawTileSolo(c, s / 2, s / 2, s, s, editor.jamGroup);
           if (part === 'jar') jamDrawJar(c, s / 2, s / 2, s, s, editor.jamGroup, 0.5, 0, 0);
-          else jamDrawFruitCover(c, s / 2, s / 2, s, s, editor.jamGroup);
         }));
       })(parts[p][0]);
     }
@@ -533,7 +597,7 @@ function editorRenderJamToolbar(el) {
   el.appendChild(row);
   var hint = document.createElement('div');
   hint.className = 'ed-color-row';
-  hint.innerHTML = '<span style="font-size:11px;color:#9C8A70">' + grp.name + ': click boxes to place 1 jar + 3 fruit next to it (side or diagonal). Empty cell = adds a box in the last colour.</span>';
+  hint.innerHTML = '<span style="font-size:11px;color:#9C8A70">' + grp.name + ': click boxes to place 1 jar + 3 jam tiles next to it (side or diagonal). Empty cell = adds a box in the last colour.</span>';
   el.appendChild(hint);
 }
 
@@ -552,14 +616,14 @@ function editorJamStats() {
     if (jr.length === 0 && fr.length === 0) continue;
     var grp = JAM_GROUPS[gi];
     html += '<span class="ed-stat-chip" style="background:' + grp.color + '">' + grp.name + ': ' +
-      (jr.length ? 'jar' : 'no jar') + ' + ' + fr.length + ' fruit</span>';
+      (jr.length ? 'jar' : 'no jar') + ' + ' + fr.length + ' jam</span>';
     if (warn) continue;
-    if (jr.length === 0) { warn = grp.name + ': fruit has no jar'; continue; }
-    if (fr.length !== 3) { warn = grp.name + ': has ' + fr.length + ' fruit (expected 3)'; continue; }
+    if (jr.length === 0) { warn = grp.name + ': jam tiles have no jar'; continue; }
+    if (fr.length !== 3) { warn = grp.name + ': has ' + fr.length + ' jam tiles (expected 3)'; continue; }
     var br = Math.floor(jr[0] / 7), bc = jr[0] % 7;
     for (var k = 0; k < fr.length; k++) {
       var r = Math.floor(fr[k] / 7), c = fr[k] % 7;
-      if (Math.abs(r - br) > 1 || Math.abs(c - bc) > 1) { warn = grp.name + ': a fruit is not next to its jar'; break; }
+      if (Math.abs(r - br) > 1 || Math.abs(c - bc) > 1) { warn = grp.name + ': a jam tile is not next to its jar'; break; }
     }
   }
   return { html: html, warn: warn };
