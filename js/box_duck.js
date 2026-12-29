@@ -2,8 +2,8 @@
 // box_duck.js — Duck box (Rubber Ducks prototype)
 // A normal box with a rubber Duck resting on it. Looks and plays
 // like a Default box; the Duck itself is drawn by duck.js on top
-// of the grid. Opening this box or a box next to it knocks the
-// Duck down onto the belt.
+// of the grid. Opening this box (only this one) drops the
+// Duck onto the belt.
 // ============================================================
 
 // The Duck travels as its own "colour" so the belt, physics and
