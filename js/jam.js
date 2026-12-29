@@ -278,13 +278,16 @@ function jamDrawFruit(c, kind, cx, cy, r) {
 // ── Jam tiles ──
 // Every cover stands on a tile of jam in its group's shade. Tiles of the
 // same group that touch (side or corner) melt into one seamless area.
+// r: one radius, or [topLeft, topRight, bottomRight, bottomLeft]
 function jamTilePath(c, x, y, w, h, r) {   // rounded rect added to the current path
-  r = Math.min(r, w / 2, h / 2);
-  c.moveTo(x + r, y); c.lineTo(x + w - r, y);
-  c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
-  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
-  c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
-  c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  var m = Math.min(w / 2, h / 2);
+  var rr = (typeof r === 'number') ? [r, r, r, r] : r;
+  var tl = Math.min(rr[0], m), tr = Math.min(rr[1], m), br = Math.min(rr[2], m), bl = Math.min(rr[3], m);
+  c.moveTo(x + tl, y); c.lineTo(x + w - tr, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + tr); c.lineTo(x + w, y + h - br);
+  c.quadraticCurveTo(x + w, y + h, x + w - br, y + h); c.lineTo(x + bl, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - bl); c.lineTo(x, y + tl);
+  c.quadraticCurveTo(x, y, x + tl, y); c.closePath();
 }
 
 // Jelly texture inside one cell (the caller has clipped to the jam area).
@@ -342,11 +345,17 @@ function jamDrawGroupArea(g, covers) {
   for (var k = 0; k < covers.length; k++) {
     var idx = covers[k].idx, b = stock[idx];
     var row = Math.floor(idx / L.cols), col = idx % L.cols;
-    jamTilePath(ctx, b.x, b.y, L.bw, L.bh, r);
+    // square corner where a diagonal neighbour of the same jam joins, so the small dot connects
+    var up = row > 0, dn = row < L.rows - 1, lf = col > 0, rt = col < L.cols - 1;
+    jamTilePath(ctx, b.x, b.y, L.bw, L.bh, [
+      up && lf && onAt[idx - L.cols - 1] ? 0 : r,
+      up && rt && onAt[idx - L.cols + 1] ? 0 : r,
+      dn && rt && onAt[idx + L.cols + 1] ? 0 : r,
+      dn && lf && onAt[idx + L.cols - 1] ? 0 : r]);
     if (col < L.cols - 1 && onAt[idx + 1]) ctx.rect(b.x + L.bw - r, b.y, gap + r * 2, L.bh);
     if (row < L.rows - 1 && onAt[idx + L.cols]) ctx.rect(b.x, b.y + L.bh - r, L.bw, gap + r * 2);
-    if (row < L.rows - 1 && col < L.cols - 1 && onAt[idx + L.cols + 1]) jamBlob(ctx, b.x + L.bw + gap / 2, b.y + L.bh + gap / 2, r * 1.15);
-    if (row < L.rows - 1 && col > 0 && onAt[idx + L.cols - 1]) jamBlob(ctx, b.x - gap / 2, b.y + L.bh + gap / 2, r * 1.15);
+    if (row < L.rows - 1 && col < L.cols - 1 && onAt[idx + L.cols + 1]) jamBlob(ctx, b.x + L.bw + gap / 2, b.y + L.bh + gap / 2, r * 0.575);
+    if (row < L.rows - 1 && col > 0 && onAt[idx + L.cols - 1]) jamBlob(ctx, b.x - gap / 2, b.y + L.bh + gap / 2, r * 0.575);
   }
   ctx.fillStyle = grp.color;
   ctx.fill('nonzero');
@@ -408,7 +417,7 @@ function jamDrawJar(c, cx, cy, w, h, g, level, fill, total) {
   c.strokeStyle = '#B08A55'; c.lineWidth = Math.max(1, w * 0.03);
   c.beginPath(); c.moveTo(jx + jw * 0.02, jy + jh * 0.01); c.lineTo(jx + jw * 0.98, jy + jh * 0.01); c.stroke();
   // fruit sticker
-  var sr = jw * 0.22, sx = cx, sy = jy + jh * 0.42;
+  var sr = jw * 0.44, sx = cx, sy = jy + jh * 0.52;
   c.fillStyle = '#FFFDF5';
   c.beginPath(); c.arc(sx, sy, sr, 0, Math.PI * 2); c.fill();
   c.strokeStyle = grp.color; c.lineWidth = Math.max(1, sr * 0.14);
