@@ -43,7 +43,7 @@ function initGame() {
   var boxSlots = {};
   var tunnelSlots = {};
   var wallSlots = {};
-  var vend = { machines: {}, cover: {} };
+  var vend = { machines: {}, cover: {}, under: {} };
   if (lvl.grid) {
     vend = vendParseGrid(lvl.grid, L.cols, L.rows);
     for (var i = 0; i < Math.min(lvl.grid.length, totalSlots); i++) {
@@ -97,6 +97,13 @@ function initGame() {
       if (isBlockerBox) totalBlockerMarbles += BLOCKER_PER_BOX;
     }
   }
+  // Count marbles from boxes hidden under vending machines
+  for (var k in vend.under) {
+    var uItem = vend.under[k];
+    var isBlockerBox = (uItem.type === 'blocker');
+    colorMarblesTotal[uItem.ci] += isBlockerBox ? (MRB_PER_BOX - BLOCKER_PER_BOX) : MRB_PER_BOX;
+    if (isBlockerBox) totalBlockerMarbles += BLOCKER_PER_BOX;
+  }
   var sortPerColor = [];
   for (var c = 0; c < NUM_COLORS; c++) {
     sortPerColor.push(SORT_CAP > 0 ? Math.ceil(colorMarblesTotal[c] / SORT_CAP) : 0);
@@ -113,7 +120,7 @@ function initGame() {
 
     if (vAnchor !== undefined) {
       // Vending machine cell
-      stock.push(vendMakeStockCell(idx, vAnchor, vend.machines[vAnchor]));
+      stock.push(vendMakeStockCell(idx, vAnchor, vend.machines[vAnchor], vend.under[idx]));
     } else if (tSlot) {
       // Tunnel entry
       stock.push({

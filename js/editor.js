@@ -54,8 +54,26 @@ function editorVendRemove(anchorIdx) {
   var a = editor.grid[anchorIdx];
   if (!a || !a.vending) return;
   var cells = vendCoveredCells(anchorIdx, a.w, a.h, 7);
-  for (var i = 0; i < cells.length; i++) editor.grid[cells[i]] = null;
+  for (var i = 0; i < cells.length; i++) {
+    var u = editor.grid[cells[i]] ? editor.grid[cells[i]].under : null;
+    editor.grid[cells[i]] = u ? { ci: u.ci, type: u.type || 'default' } : null;
+  }
   if (editor.selectedTunnel === anchorIdx) editor.selectedTunnel = -1;
+}
+
+// Paint (or erase) the box hidden under one cell of a machine.
+// Eraser on a cell with no box under it removes the whole machine.
+function editorVendPaintUnder(idx, anchorIdx) {
+  var cell = editor.grid[idx];
+  if (editor.activeColor === -1) {
+    if (cell.under) delete cell.under;
+    else { editorVendRemove(anchorIdx); return; }
+  } else if (cell.under && cell.under.ci === editor.activeColor && cell.under.type === editor.activeType) {
+    delete cell.under;
+  } else {
+    cell.under = { ci: editor.activeColor, type: editor.activeType };
+  }
+  editor.selectedTunnel = anchorIdx;
 }
 
 function editorVendClick(idx) {
@@ -74,8 +92,17 @@ function editorVendClick(idx) {
     if (other >= 0) editorVendRemove(other);
     if (editor.selectedTunnel === cells[i]) editor.selectedTunnel = -1;
   }
-  for (var j = 0; j < cells.length; j++) editor.grid[cells[j]] = { vendingPart: idx };
+  var unders = [];
+  for (var u = 0; u < cells.length; u++) {
+    var prev = editor.grid[cells[u]];
+    unders.push(prev && !prev.tunnel && !prev.wall && prev.ci >= 0 ? { ci: prev.ci, type: prev.type || 'default' } : null);
+  }
+  for (var j = 0; j < cells.length; j++) {
+    editor.grid[cells[j]] = { vendingPart: idx };
+    if (unders[j]) editor.grid[cells[j]].under = unders[j];
+  }
   editor.grid[idx] = { vending: true, w: size.w, h: size.h, contents: [] };
+  if (unders[0]) editor.grid[idx].under = unders[0];
   editor.selectedTunnel = idx;
 }
 
@@ -121,10 +148,16 @@ function editorRenderGrid() {
       cell.style.background = 'linear-gradient(135deg,#F27272,#C23E44)';
       cell.style.borderColor = vSel ? '#FFD080' : '#8E2A30';
       if (vSel) cell.style.boxShadow = '0 0 0 2px rgba(255,208,128,0.5)';
+      var vHtml = '';
       if (vAnchor === i) {
-        cell.innerHTML = '<span class="ed-cell-dot" style="color:#fff;font-size:10px">' + vm.w + 'x' + vm.h +
+        vHtml += '<span class="ed-cell-dot" style="color:#fff;font-size:10px">' + vm.w + 'x' + vm.h +
           '</span><span class="ed-tunnel-badge">' + (vm.contents ? vm.contents.length : 0) + '</span>';
       }
+      if (v.under) {
+        vHtml += '<span title="Box under the machine" style="position:absolute;left:3px;bottom:3px;width:13px;height:13px;border-radius:3px;' +
+          'background:' + COLORS[v.under.ci].fill + ';border:1.5px solid #fff"></span>';
+      }
+      cell.innerHTML = vHtml;
     } else if (v && v.wall) {
       // Wall cell
       cell.style.background = 'linear-gradient(135deg,#9A8D7B,#6F6355)';
@@ -165,7 +198,7 @@ function editorCellClick(e) {
   var vHit = editorVendAnchorOf(idx);
   if (editor.vendMode || vHit >= 0) {
     if (editor.vendMode) editorVendClick(idx);
-    else if (!editor.wallMode && !editor.tunnelMode && editor.activeColor === -1) editorVendRemove(vHit);
+    else if (!editor.wallMode && !editor.tunnelMode) editorVendPaintUnder(idx, vHit);
     else editor.selectedTunnel = vHit;
     editorRenderGrid();
     editorUpdateStats();
@@ -427,7 +460,8 @@ function editorRenderTunnelPanel() {
 
   if (isVend) {
     html += '<div class="ed-section-title"><span class="icon">\uD83C\uDFE7</span> Vending Machine ' + tunnel.w + 'x' + tunnel.h +
-      ' — serves its next box each time a box next to it is picked</div>';
+      ' — serves its next box each time a box next to it is picked</div>' +
+      '<div style="font-size:11px;color:#9C8A70;margin:2px 0 4px">Boxes under the machine: pick a box type + color above and click the machine cells (eraser clears).</div>';
   } else {
   // Direction selector
   html += '<div class="ed-section-title"><span class="icon">\uD83D\uDD73</span> Tunnel #' + (editor.selectedTunnel + 1) + ' — Direction</div>';
@@ -581,10 +615,20 @@ function editorUpdateStats() {
   var total = 0, typeCounts = {}, totalBlockers = 0;
   var tunnelCount = 0, tunnelBoxCount = 0;
   var wallCount = 0;
-  var vendCount = 0, vendBoxCount = 0;
+  var vendCount = 0, vendBoxCount = 0, vendUnderCount = 0;
   for (var i = 0; i < 49; i++) {
     var v = editor.grid[i];
     if (!v) continue;
+    if (v.under && (v.vending || v.vendingPart !== undefined)) {
+      vendUnderCount++;
+      counts[v.under.ci]++;
+      if (v.under.type === 'blocker') {
+        regularMrb[v.under.ci] += Math.max(0, editor.mrbPerBox - BLOCKER_PER_BOX);
+        totalBlockers += BLOCKER_PER_BOX;
+      } else {
+        regularMrb[v.under.ci] += editor.mrbPerBox;
+      }
+    }
     if (v.vendingPart !== undefined) continue;
     if (v.vending) {
       vendCount++;
@@ -650,7 +694,7 @@ function editorUpdateStats() {
     html += '<span class="ed-stat-chip" style="background:#3D3548;border:1px solid #6A6070">' + tunnelCount + ' tunnel' + (tunnelCount > 1 ? 's' : '') + ' (' + tunnelBoxCount + ' stored)</span>';
   }
   if (vendCount > 0) {
-    html += '<span class="ed-stat-chip" style="background:#C23E44">' + vendCount + ' vending (' + vendBoxCount + ' inside)</span>';
+    html += '<span class="ed-stat-chip" style="background:#C23E44">' + vendCount + ' vending (' + vendBoxCount + ' inside, ' + vendUnderCount + ' under)</span>';
   }
   if (totalBlockers > 0) {
     html += '<span class="ed-stat-chip" style="background:' + COLORS[BLOCKER_CI].fill + '">' + totalBlockers + ' blocker mrb</span>';
@@ -659,7 +703,7 @@ function editorUpdateStats() {
     if (counts[c] > 0) html += '<span class="ed-stat-chip" style="background:' + COLORS[c].fill + '">' + counts[c] + '</span>';
   }
   var warn = '';
-  var totalAll = total + tunnelBoxCount + vendBoxCount;
+  var totalAll = total + tunnelBoxCount + vendBoxCount + vendUnderCount;
   if (totalAll === 0) {
     warn = 'Place some boxes to create a level';
   } else {

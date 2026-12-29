@@ -4,12 +4,14 @@
 // holds a queue of boxes. Each time the player picks a box that
 // touches the machine, the machine serves its next box into the
 // cell that box leaves. A counter shows how many boxes are left.
-// When the last box is served, the machine disappears and its
-// cells become empty.
+// When the last box is served, the machine disappears and the
+// boxes it was covering (one per cell, if the level gives them) appear.
 //
 // Level data: the top-left cell holds
 //   { vending: true, w: 1|2, h: 2|3, contents: [{ ci, type }, ...] }
 // and every other covered cell holds { vendingPart: <top-left index> }.
+// Any covered cell may also carry under: { ci, type } — the box hidden
+// under the machine in that cell.
 // ============================================================
 
 var VEND_SIZES = [{ w: 1, h: 2 }, { w: 2, h: 3 }];
@@ -65,14 +67,15 @@ function vendMakeBox(idx, item) {
 }
 
 // Stock entry for one covered cell. The top-left one carries the queue.
-function vendMakeStockCell(idx, anchorIdx, def) {
+function vendMakeStockCell(idx, anchorIdx, def, under) {
   var r = Math.floor(idx / L.cols), c = idx % L.cols;
   var s = { isVending: true, vendAnchor: anchorIdx, isTunnel: false, isWall: false,
     ci: 0, used: false, remaining: 0, spawning: false, spawnIdx: 0,
     revealed: false, empty: false, boxType: 'default',
     iceHP: 0, iceCrackT: 0, iceShatterT: 0, blockerCount: 0,
     x: L.sx + c * (L.bw + L.bg), y: L.sy + r * (L.bh + L.bg),
-    shakeT: 0, hoverT: 0, popT: 0, revealT: 0, emptyT: 0, idlePhase: 0 };
+    shakeT: 0, hoverT: 0, popT: 0, revealT: 0, emptyT: 0, idlePhase: 0,
+    vendUnder: under ? { ci: under.ci, type: under.type || 'default' } : null };
   if (idx === anchorIdx) {
     s.vendW = def.w;
     s.vendH = def.h;
@@ -87,9 +90,10 @@ function vendMakeStockCell(idx, anchorIdx, def) {
   return s;
 }
 
-// Reads the level grid into { anchorIdx: def } and { coveredIdx: anchorIdx }.
+// Reads the level grid into { anchorIdx: def }, { coveredIdx: anchorIdx }
+// and { coveredIdx: box under the machine }.
 function vendParseGrid(grid, cols, rows) {
-  var machines = {}, cover = {};
+  var machines = {}, cover = {}, under = {};
   for (var i = 0; i < grid.length; i++) {
     var cell = grid[i];
     if (!cell || !cell.vending) continue;
@@ -97,9 +101,13 @@ function vendParseGrid(grid, cols, rows) {
     if (!vendFitsAt(i, w, h, cols, rows)) continue;
     machines[i] = { w: w, h: h, contents: cell.contents ? cell.contents.slice() : [] };
     var cells = vendCoveredCells(i, w, h, cols);
-    for (var k = 0; k < cells.length; k++) cover[cells[k]] = i;
+    for (var k = 0; k < cells.length; k++) {
+      cover[cells[k]] = i;
+      var uc = grid[cells[k]];
+      if (uc && uc.under && uc.under.ci >= 0) under[cells[k]] = { ci: uc.under.ci, type: uc.under.type || 'default' };
+    }
   }
-  return { machines: machines, cover: cover };
+  return { machines: machines, cover: cover, under: under };
 }
 
 function vendIsAlive(anchor) {
@@ -190,7 +198,10 @@ function vendRemoveMachine(anchorIdx) {
   var a = stock[anchorIdx];
   var rect = vendMachineRect(a);
   var cells = vendCoveredCells(anchorIdx, a.vendW, a.vendH, L.cols);
-  for (var i = 0; i < cells.length; i++) stock[cells[i]] = vendMakeEmptyCell(cells[i]);
+  for (var i = 0; i < cells.length; i++) {
+    var under = stock[cells[i]].vendUnder;
+    stock[cells[i]] = under ? vendMakeBox(cells[i], under) : vendMakeEmptyCell(cells[i]);
+  }
   spawnBurst(rect.x + rect.w / 2, rect.y + rect.h / 2, '#FF6B6B', 24);
   spawnConfetti(rect.x + rect.w / 2, rect.y + rect.h / 2, 30);
   updateBoxReveals(true);
