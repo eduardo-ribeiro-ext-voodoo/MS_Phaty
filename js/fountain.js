@@ -406,7 +406,9 @@ function fountainTierColors(f, layer) {
   return { body: '#A8E8FF', dark: '#62C3EC', rim: '#E4F8FF', inner: '#C6F0FF' };
 }
 
-function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
+// flood 0..1: water pouring over the rim and down the stone until the tier is
+// covered; sheet 0..1: the thin water layer resting in the bowl.
+function drawFountainTier(cx, bottomY, w, h, gold, water, flood, sheet, wave) {
   var ry = w * 0.13;
   var topY = bottomY - h;
   // body (grey stone)
@@ -431,10 +433,33 @@ function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
   for (var pt = 0; pt < 5; pt++) {
     ctx.beginPath(); ctx.arc(cx - w * 0.38 + w * 0.19 * pt, topY + h * (0.3 + 0.12 * (pt % 2)), 0.9 * S, 0, Math.PI * 2); ctx.fill();
   }
+  // overflow: a sheet of water running down from the rim, wavy leading edge
+  if (flood > 0 && water) {
+    var wy = topY - ry + (h + ry * 3) * Math.min(1, flood);
+    var wg = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+    wg.addColorStop(0, water.dark); wg.addColorStop(0.4, water.body); wg.addColorStop(0.6, water.body); wg.addColorStop(1, water.dark);
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(cx - w, topY - ry * 2);
+    ctx.lineTo(cx + w, topY - ry * 2);
+    for (var sx = 12; sx >= 0; sx--) {
+      var px = cx - w / 2 + w * sx / 12;
+      ctx.lineTo(px, wy + Math.sin(sx * 1.3 + wave) * ry * 0.25);
+    }
+    ctx.closePath(); ctx.fill();
+    // falling streaks + shine
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * S;
+    for (var st = 0; st < 4; st++) {
+      var sxp = cx - w * 0.33 + w * 0.22 * st, off = ((wave * 3 + st * 0.37) % 1) * h * 0.4;
+      ctx.beginPath(); ctx.moveTo(sxp, topY + off); ctx.lineTo(sxp, Math.min(wy, topY + off + h * 0.35)); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(cx - w * 0.3, topY, w * 0.07, Math.max(0, wy - topY));
+  }
   ctx.restore();
 
-  // scalloped stone band under the rim
-  ctx.fillStyle = gold.rim;
+  // scalloped band under the rim (water once the tier is covered)
+  ctx.fillStyle = (flood >= 1 && water) ? water.rim : gold.rim;
   var bumps = 7;
   for (var b = 0; b < bumps; b++) {
     var bx = cx - w / 2 + w * (b + 0.5) / bumps;
@@ -447,19 +472,21 @@ function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
   ctx.beginPath(); ctx.ellipse(cx, topY, w * 0.42, ry * 0.7, 0, 0, Math.PI * 2);
   ctx.fillStyle = gold.dark; ctx.fill();
   // a thin sheet of water in the bowl: the fountain is mostly dry
-  if (fill > 0 && water) {
-    var k = Math.min(1, fill);
+  if (sheet > 0 && water) {
+    var k = Math.min(1, sheet);
     ctx.save(); ctx.globalAlpha *= 0.4 + 0.6 * k;
     ctx.beginPath(); ctx.ellipse(cx, topY + ry * 0.08, w * 0.4 * k, ry * 0.6 * k, 0, 0, Math.PI * 2);
     ctx.fillStyle = water.body; ctx.fill();
     ctx.strokeStyle = water.rim; ctx.lineWidth = 1 * S; ctx.stroke();
     ctx.restore();
   }
-  if (fill >= 1 && water) {
+  if (sheet >= 1 && flood <= 0 && water) {
     // thin trickle over the lip
     ctx.strokeStyle = water.body; ctx.lineWidth = 1.4 * S; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx + w * 0.3, topY + ry * 0.5);
     ctx.quadraticCurveTo(cx + w * 0.47, topY + ry * 0.9, cx + w * 0.44, topY + h * 0.6 + Math.sin(wave) * ry * 0.1); ctx.stroke();
+  }
+  if (sheet >= 1 && water) {
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2 * S;
     var rp = (wave * 0.15) % 1;
     ctx.beginPath(); ctx.ellipse(cx, topY, w * 0.42 * rp, ry * 0.7 * rp, 0, 0, Math.PI * 2); ctx.stroke();
@@ -508,8 +535,8 @@ function drawFountainBody(f) {
   for (var l = 0; l < FOUNTAIN_LAYERS; l++) {
     var tw = g.w * widths[l], th = g.h * heights[l];
     var water = fountainTierColors(f, l);
-    var fill = (f.state === 'fill') ? f.layerT[l] : 1;
-    drawFountainTier(g.cx, bottomY, tw, th, gold, water, fill, wave + l);
+    var flood = (f.state === 'fill') ? f.layerT[l] : 1;   // pick n floods tier n from the bottom
+    drawFountainTier(g.cx, bottomY, tw, th, gold, water, flood, 1, wave + l);
     bottomY = bottomY - th + tw * 0.13 * 0.25;
     // stem between tiers
     if (l < FOUNTAIN_LAYERS - 1) {
