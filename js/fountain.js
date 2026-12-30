@@ -357,8 +357,43 @@ function fountainGeom(f) {
 }
 
 // ── Drawing ──
+var FOUNTAIN_STONE = { body: '#A3A6AB', dark: '#6C7077', rim: '#CDD0D4' };
+var FOUNTAIN_BUSH = { base: '#1F5E2B', mid: '#2C7536', light: '#3D8C45', dark: '#164A21' };
+
+// Leafy bush filling the 2x2 cover; clumps are placed the same way every frame.
+function drawFountainBush(f, x, y, w, h) {
+  var seed = f.r * 7 + f.c + 1;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 6 * S; ctx.shadowOffsetY = 3 * S;
+  ctx.fillStyle = FOUNTAIN_BUSH.dark; rRect(x, y, w, h, 14 * S); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // bumpy outline: leaf clumps along the edge
+  var r0 = Math.min(w, h) * 0.085, n = 9;
+  for (var s = 0; s < n; s++) {
+    var t = (s + 0.5) / n;
+    var pts = [[x + w * t, y + r0 * 0.8], [x + w * t, y + h - r0 * 0.8], [x + r0 * 0.8, y + h * t], [x + w - r0 * 0.8, y + h * t]];
+    for (var q = 0; q < 4; q++) {
+      ctx.fillStyle = FOUNTAIN_BUSH.base;
+      ctx.beginPath(); ctx.arc(pts[q][0], pts[q][1], r0 * (0.9 + rnd() * 0.3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = FOUNTAIN_BUSH.base; rRect(x + r0 * 0.6, y + r0 * 0.6, w - r0 * 1.2, h - r0 * 1.2, 10 * S); ctx.fill();
+  // leaf clumps: shadow, body, highlight
+  for (var i = 0; i < 34; i++) {
+    var cxp = x + r0 + rnd() * (w - r0 * 2), cyp = y + r0 + rnd() * (h - r0 * 2), cr = r0 * (0.55 + rnd() * 0.5);
+    ctx.fillStyle = FOUNTAIN_BUSH.dark;
+    ctx.beginPath(); ctx.arc(cxp + cr * 0.15, cyp + cr * 0.25, cr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = (i % 3 === 0) ? FOUNTAIN_BUSH.light : FOUNTAIN_BUSH.mid;
+    ctx.beginPath(); ctx.arc(cxp, cyp, cr * 0.85, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.beginPath(); ctx.arc(cxp - cr * 0.3, cyp - cr * 0.3, cr * 0.35, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function fountainTierColors(f, layer) {
-  // Returns { body, dark, rim, inner } for one tier, or null for the empty (gold) look.
+  // Returns { body, dark, rim, inner } for one tier, or the plain water look while filling.
   if (f.state === 'rainbow' || (f.state === 'choose' && !f.pick)) {
     var hue = (tick * 6 + layer * 70) % 360;
     return { body: 'hsl(' + hue + ',90%,62%)', dark: 'hsl(' + hue + ',80%,42%)', rim: 'hsl(' + ((hue + 40) % 360) + ',95%,78%)', inner: 'hsl(' + ((hue + 120) % 360) + ',90%,70%)' };
@@ -374,7 +409,7 @@ function fountainTierColors(f, layer) {
 function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
   var ry = w * 0.13;
   var topY = bottomY - h;
-  // body (gold)
+  // body (grey stone)
   ctx.beginPath();
   ctx.moveTo(cx - w / 2, topY);
   ctx.lineTo(cx - w * 0.44, bottomY);
@@ -384,31 +419,22 @@ function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
   var g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
   g.addColorStop(0, gold.dark); g.addColorStop(0.35, gold.body); g.addColorStop(0.65, gold.body); g.addColorStop(1, gold.dark);
   ctx.fillStyle = g; ctx.fill();
-
-  // water rising inside the body
-  if (fill > 0 && water) {
-    ctx.save();
-    ctx.clip();
-    var wy = bottomY + ry - (h + ry * 2) * fill;
-    var wg = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
-    wg.addColorStop(0, water.dark); wg.addColorStop(0.4, water.body); wg.addColorStop(0.6, water.body); wg.addColorStop(1, water.dark);
-    ctx.fillStyle = wg;
-    ctx.beginPath();
-    ctx.moveTo(cx - w, bottomY + ry * 2);
-    for (var sx = 0; sx <= 12; sx++) {
-      var px = cx - w / 2 + w * sx / 12;
-      ctx.lineTo(px, wy + Math.sin(sx * 1.3 + wave) * ry * 0.18);
-    }
-    ctx.lineTo(cx + w, bottomY + ry * 2);
-    ctx.closePath(); ctx.fill();
-    // shine stripe
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.fillRect(cx - w * 0.3, wy, w * 0.07, bottomY - wy + ry);
-    ctx.restore();
+  // stone courses and a few pits
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(60,62,66,0.35)'; ctx.lineWidth = 1 * S;
+  ctx.beginPath(); ctx.moveTo(cx - w / 2, topY + h * 0.55); ctx.lineTo(cx + w / 2, topY + h * 0.55); ctx.stroke();
+  for (var bk = 1; bk < 4; bk++) {
+    var kx = cx - w / 2 + w * bk / 4 + ((bk % 2) ? w * 0.06 : -w * 0.04);
+    ctx.beginPath(); ctx.moveTo(kx, topY + h * 0.55); ctx.lineTo(kx, bottomY + ry); ctx.stroke();
   }
+  ctx.fillStyle = 'rgba(70,72,76,0.35)';
+  for (var pt = 0; pt < 5; pt++) {
+    ctx.beginPath(); ctx.arc(cx - w * 0.38 + w * 0.19 * pt, topY + h * (0.3 + 0.12 * (pt % 2)), 0.9 * S, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
 
-  // scalloped band under the rim
-  ctx.fillStyle = (fill >= 1 && water) ? water.rim : gold.rim;
+  // scalloped stone band under the rim
+  ctx.fillStyle = gold.rim;
   var bumps = 7;
   for (var b = 0; b < bumps; b++) {
     var bx = cx - w / 2 + w * (b + 0.5) / bumps;
@@ -419,9 +445,21 @@ function drawFountainTier(cx, bottomY, w, h, gold, water, fill, wave) {
   ctx.beginPath(); ctx.ellipse(cx, topY, w / 2, ry, 0, 0, Math.PI * 2);
   ctx.fillStyle = gold.rim; ctx.fill();
   ctx.beginPath(); ctx.ellipse(cx, topY, w * 0.42, ry * 0.7, 0, 0, Math.PI * 2);
-  ctx.fillStyle = (fill >= 1 && water) ? water.inner : gold.dark;
-  ctx.fill();
+  ctx.fillStyle = gold.dark; ctx.fill();
+  // a thin sheet of water in the bowl: the fountain is mostly dry
+  if (fill > 0 && water) {
+    var k = Math.min(1, fill);
+    ctx.save(); ctx.globalAlpha *= 0.4 + 0.6 * k;
+    ctx.beginPath(); ctx.ellipse(cx, topY + ry * 0.08, w * 0.4 * k, ry * 0.6 * k, 0, 0, Math.PI * 2);
+    ctx.fillStyle = water.body; ctx.fill();
+    ctx.strokeStyle = water.rim; ctx.lineWidth = 1 * S; ctx.stroke();
+    ctx.restore();
+  }
   if (fill >= 1 && water) {
+    // thin trickle over the lip
+    ctx.strokeStyle = water.body; ctx.lineWidth = 1.4 * S; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + w * 0.3, topY + ry * 0.5);
+    ctx.quadraticCurveTo(cx + w * 0.47, topY + ry * 0.9, cx + w * 0.44, topY + h * 0.6 + Math.sin(wave) * ry * 0.1); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2 * S;
     var rp = (wave * 0.15) % 1;
     ctx.beginPath(); ctx.ellipse(cx, topY, w * 0.42 * rp, ry * 0.7 * rp, 0, 0, Math.PI * 2); ctx.stroke();
@@ -443,19 +481,10 @@ function drawFountainBody(f) {
   ctx.scale(scale, scale);
   ctx.translate(-g.cx, -(g.y + g.h / 2));
 
-  // Base tile (blue frame like the reference icons)
+  // Base: a thick, dark garden bush (darker than every marble green)
   var pad = 1 * S, x = g.x + pad, y = g.y + pad, w = g.w - pad * 2, h = g.h - pad * 2;
-  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 6 * S; ctx.shadowOffsetY = 3 * S;
-  var bg = ctx.createLinearGradient(x, y, x, y + h);
-  bg.addColorStop(0, '#A9ADB3'); bg.addColorStop(1, '#6E737A');
-  ctx.fillStyle = bg; rRect(x, y, w, h, 10 * S); ctx.fill();
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   var inset = 5 * S;
-  var ig = ctx.createLinearGradient(x, y, x, y + h);
-  ig.addColorStop(0, '#9A9EA5'); ig.addColorStop(1, '#80858C');
-  ctx.fillStyle = ig; rRect(x + inset, y + inset, w - inset * 2, h - inset * 2, 7 * S); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5 * S;
-  rRect(x + inset, y + inset, w - inset * 2, h - inset * 2, 7 * S); ctx.stroke();
+  drawFountainBush(f, x, y, w, h);
 
   // Rainbow / ready glow
   if (f.state === 'rainbow' || (f.state === 'fill' && f.readyT > 0)) {
@@ -468,11 +497,11 @@ function drawFountainBody(f) {
   }
 
   // Shadow under the fountain
-  ctx.fillStyle = 'rgba(30,32,36,0.3)';
+  ctx.fillStyle = 'rgba(8,30,12,0.45)';
   ctx.beginPath(); ctx.ellipse(g.cx, g.y + g.h * 0.86, g.w * 0.38, g.w * 0.07, 0, 0, Math.PI * 2); ctx.fill();
 
   // Tiers, bottom to top
-  var gold = { body: '#FFC53D', dark: '#E08A12', rim: '#FFE28A' };
+  var gold = FOUNTAIN_STONE;   // grey stone tiers (name kept from the gold version)
   var widths = [0.74, 0.56, 0.38], heights = [0.15, 0.14, 0.13];
   var bottomY = g.y + g.h * 0.85;
   var wave = tick * 0.12;
@@ -485,7 +514,7 @@ function drawFountainBody(f) {
     // stem between tiers
     if (l < FOUNTAIN_LAYERS - 1) {
       var sw = g.w * widths[l + 1] * 0.32, sh = g.h * 0.035;
-      ctx.fillStyle = gold.dark; ctx.fillRect(g.cx - sw / 2, bottomY - sh, sw, sh + 1);
+      ctx.fillStyle = gold.body; ctx.fillRect(g.cx - sw / 2, bottomY - sh, sw, sh + 1);
       bottomY -= sh;
     }
   }
@@ -496,7 +525,7 @@ function drawFountainBody(f) {
   var mr = g.w * 0.075;
   var bob = Math.sin(tick * 0.08 + f.c) * g.h * 0.012;
   var my = cyb - g.h * 0.05 - mr + bob;
-  ctx.strokeStyle = jc.rim; ctx.lineWidth = 2.5 * S; ctx.lineCap = 'round';
+  ctx.strokeStyle = jc.rim; ctx.lineWidth = 1.6 * S; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(g.cx, cyb); ctx.lineTo(g.cx, my + mr * 0.6); ctx.stroke();
   fountainDrawMarble(f, g.cx, my, mr);
 
@@ -520,7 +549,7 @@ function drawFountainBody(f) {
       ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
       if (p < f.filled) ctx.fillStyle = '#C6F0FF';
       else if (p === FOUNTAIN_LAYERS && f.readyT > 0) ctx.fillStyle = 'hsl(' + (tick * 6 % 360) + ',95%,70%)';
-      else ctx.fillStyle = 'rgba(0,30,80,0.35)';
+      else ctx.fillStyle = 'rgba(0,35,10,0.5)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1 * S; ctx.stroke();
     }
@@ -528,7 +557,7 @@ function drawFountainBody(f) {
   ctx.restore();
 }
 
-// Floating marble: glassy water-blue while filling, rainbow when activated,
+// Floating marble: grey stone (like the tiers) while filling, rainbow when activated,
 // then the chosen colour.
 function fountainDrawMarble(f, x, y, r) {
   var light, mid, dark;
@@ -538,7 +567,7 @@ function fountainDrawMarble(f, x, y, r) {
   } else if (f.ci >= 0 && f.state !== 'fill') {
     light = COLORS[f.ci].light; mid = COLORS[f.ci].fill; dark = COLORS[f.ci].dark;
   } else {
-    light = '#F6FDFF'; mid = '#B4EAFF'; dark = '#6CC2EA';
+    light = FOUNTAIN_STONE.rim; mid = FOUNTAIN_STONE.body; dark = FOUNTAIN_STONE.dark;
   }
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1.5 * S;
