@@ -160,6 +160,9 @@ function initGame() {
     var lockRow = Math.min(2 + Math.floor(Math.random() * 4), sortCols[lockCol].length);
     sortCols[lockCol].splice(lockRow, 0, { type: 'lock', ci: -1, filled: 0, popT: 0, vis: true, shineT: 0, squishT: 0, triggerT: 0, triggered: false });
   }
+
+  // Freezer prototype
+  freezerInit(lvl);
 }
 
 // === REVEAL — PATH TO BOTTOM ===
@@ -318,6 +321,7 @@ function isBoxTappable(idx) {
   if (b.empty || b.used) return false;
   if (b.spawning || b.revealT > 0) return false;
   if (b.iceHP > 0) return false;
+  if (hasFreezer(b)) return false;   // covered by a Freezer
   return b.revealed;
 }
 
@@ -339,6 +343,7 @@ function handleTap(px, py) {
       spawnBurst(b.x + L.bw / 2, b.y + L.bh / 2, COLORS[b.ci].fill, 18);
       spawnPhysMarbles(b);
       damageAdjacentIce(i);
+      freezerOnBoxOpened(i);
       return;
     }
   }
@@ -382,6 +387,7 @@ function update() {
       var col = sortCols[c]; var tv = -1;
       for (var r = 0; r < col.length; r++) { if (col[r].vis) { tv = r; break; } }
       if (tv < 0 || col[tv].ci !== slot.marble) continue;
+      if (customerIsIced(col[tv])) continue;   // a frozen customer takes no marbles
       var inFlight = 0;
       for (var j = 0; j < jumpers.length; j++) if (jumpers[j].targetCol === c) inFlight++;
       if (col[tv].filled + inFlight >= SORT_CAP) continue;
@@ -414,6 +420,7 @@ function update() {
           var by2 = getSortBoxY(j.targetCol, 0) + L.sBh / 2;
           spawnBurst(bx2, by2, COLORS[j.ci].fill, 20);
           spawnConfetti(bx2, by2, 15);
+          freezerOnCustomerCompleted(j.targetCol);
           (function (box) { setTimeout(function () { box.vis = false; checkWin(); }, 600); })(col[tv]);
         }
       }
@@ -514,6 +521,7 @@ function update() {
     if (box.type === 'lock' && box.triggerT > 0) box.triggerT = Math.max(0, box.triggerT - 0.03);
   }
 
+  freezerUpdate();
   tickParticles();
   updateRollingSound();
 }
@@ -545,11 +553,13 @@ function frame() {
     drawBackground();
     drawFunnel();
     drawStock();
+    drawFreezers();
     drawPhysMarbles();
     drawBelt();
     drawBlockerProgress();
     drawJumpers();
     drawSortArea();
+    drawIceLockers();
     drawBackButton();
     drawParticles();
     drawDebugWalls();

@@ -1,0 +1,127 @@
+{
+  "name": "Freezer",
+  "description": "A Freezer is a block of ice on top of a box, with a timer. Every box you open takes 1 off the timer. Open 2 boxes right next to it (up, down, left or right) before the timer runs out and it breaks. If the timer reaches 0 first, it melts by itself but throws 2 Ice Lockers onto 2 random customers. A frozen customer takes no marbles until a customer in a lane right next to it completes twice while it is at the front.",
+  "howToPlay": "The test level has 3 Freezers with timers 3, 6 and 9. Open the boxes around a Freezer to break it before its timer runs out, or let one run out to see the Ice Lockers land on customers. Level Editor: pick the ❄ Freezer tool, set the timer with the Freezer Timer setting, then click a box to put a Freezer on it.",
+  "author": "Anastasiia Baeva",
+  "showcaseLevel": {
+    "name": "Freezer",
+    "desc": "Break the Freezers before their timers run out.",
+    "mrbPerBox": 9,
+    "sortCap": 3,
+    "lockButtons": 0,
+    "grid": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "freezer": 9
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 2,
+        "type": "default",
+        "freezer": 6
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default",
+        "freezer": 3
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      null,
+      null,
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      {
+        "ci": 2,
+        "type": "default"
+      },
+      {
+        "ci": 1,
+        "type": "default"
+      },
+      {
+        "ci": 0,
+        "type": "default"
+      },
+      {
+        "ci": 3,
+        "type": "default"
+      },
+      null
+    ]
+  }
+}

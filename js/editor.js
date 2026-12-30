@@ -17,6 +17,8 @@ var editor = {
   tunnelDir: 'bottom',  // current tunnel direction for new tunnels
   selectedTunnel: -1,   // index of selected tunnel for content editing
   wallMode: false,      // true when placing walls
+  freezerMode: false,   // Freezer prototype: true when placing Freezers on boxes
+  freezerTimer: 6,      // timer given to newly placed Freezers
   visible: false
 };
 
@@ -34,6 +36,8 @@ function editorInit() {
   editor.tunnelDir = 'bottom';
   editor.selectedTunnel = -1;
   editor.wallMode = false;
+  editor.freezerMode = false;
+  editor.freezerTimer = 6;
 }
 
 function showEditor(fresh) {
@@ -91,6 +95,10 @@ function editorRenderGrid() {
       cell.style.background = st.background;
       cell.style.borderColor = st.borderColor;
       cell.innerHTML = bt.editorCellHTML(v.ci);
+      if (v.freezer > 0) {
+        cell.style.boxShadow = 'inset 0 0 0 3px rgba(150,215,255,0.95)';
+        cell.innerHTML += '<span class="ed-tunnel-badge" style="background:rgba(45,111,181,0.95)">\u2744' + v.freezer + '</span>';
+      }
     } else {
       cell.style.background = 'rgba(180,165,145,0.25)';
       cell.style.borderColor = 'rgba(160,140,120,0.3)';
@@ -104,6 +112,17 @@ function editorRenderGrid() {
 
 function editorCellClick(e) {
   var idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+
+  if (editor.freezerMode) {
+    // Freezer placement: toggles a Freezer on an existing box
+    var fv = editor.grid[idx];
+    if (!fv || fv.wall || fv.tunnel || !(fv.ci >= 0)) { editorShowToast('Put the Freezer on a box'); return; }
+    if (fv.freezer > 0 && fv.freezer === editor.freezerTimer) delete fv.freezer;
+    else fv.freezer = editor.freezerTimer;
+    editorRenderGrid();
+    editorUpdateStats();
+    return;
+  }
 
   if (editor.wallMode) {
     // Wall placement mode
@@ -185,6 +204,7 @@ function editorRenderToolbar() {
       editor.activeType = this.getAttribute('data-type');
       editor.tunnelMode = false;
       editor.wallMode = false;
+      editor.freezerMode = false;
       editorRenderToolbar();
       editorRenderTunnelPanel();
     });
@@ -200,6 +220,7 @@ function editorRenderToolbar() {
   wallBtn.addEventListener('click', function () {
     editor.wallMode = true;
     editor.tunnelMode = false;
+    editor.freezerMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
@@ -214,10 +235,26 @@ function editorRenderToolbar() {
   tunnelBtn.addEventListener('click', function () {
     editor.tunnelMode = true;
     editor.wallMode = false;
+    editor.freezerMode = false;
     editorRenderToolbar();
     editorRenderTunnelPanel();
   });
   typeRow.appendChild(tunnelBtn);
+
+  // Freezer mode button (Freezer prototype)
+  var freezerBtn = document.createElement('button');
+  freezerBtn.className = 'ed-type-btn' + (editor.freezerMode ? ' active' : '');
+  freezerBtn.textContent = '\u2744 Freezer';
+  freezerBtn.style.borderColor = editor.freezerMode ? 'rgba(80,160,230,0.6)' : '';
+  freezerBtn.style.color = editor.freezerMode ? '#2D6FB5' : '';
+  freezerBtn.addEventListener('click', function () {
+    editor.freezerMode = true;
+    editor.tunnelMode = false;
+    editor.wallMode = false;
+    editorRenderToolbar();
+    editorRenderTunnelPanel();
+  });
+  typeRow.appendChild(freezerBtn);
 
   el.appendChild(typeRow);
 
@@ -254,6 +291,11 @@ function editorRenderToolbar() {
       dirRow.appendChild(db);
     }
     el.appendChild(dirRow);
+  } else if (editor.freezerMode) {
+    var frInfo = document.createElement('div');
+    frInfo.className = 'ed-color-row';
+    frInfo.innerHTML = '<span style="font-size:11px;color:#9C8A70">Click a box to put a Freezer on it (timer from the Freezer Timer setting). Click again to remove.</span>';
+    el.appendChild(frInfo);
   } else if (editor.wallMode) {
     // Wall mode: just show info hint
     var wallInfo = document.createElement('div');
@@ -537,7 +579,8 @@ function editorRenderSettings() {
   var fields = [
     { label: 'Marbles/Box', key: 'mrbPerBox', min: 1, max: 25, step: 1 },
     { label: 'Sort Cap', key: 'sortCap', min: 1, max: 9, step: 1 },
-    { label: 'Lock Btns', key: 'lockButtons', min: 0, max: 5, step: 1 }
+    { label: 'Lock Btns', key: 'lockButtons', min: 0, max: 5, step: 1 },
+    { label: 'Freezer Timer', key: 'freezerTimer', min: 1, max: 20, step: 1 }
   ];
   for (var i = 0; i < fields.length; i++) {
     var f = fields[i];
